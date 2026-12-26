@@ -57,119 +57,139 @@ export const CityLiveBar: React.FC = () => {
   }, []);
 
   const getWeatherIcon = (iconName: string) => {
-    const props = { className: "w-4 h-4 sm:w-5 sm:h-5 shrink-0" };
+    const props = { className: "w-3.5 h-3.5 shrink-0" };
     switch (iconName) {
-      case 'Sun': return <Sun {...props} className="w-4 h-4 sm:w-5 sm:h-5 text-amber-500 shrink-0" />;
-      case 'SunMedium': return <SunMedium {...props} className="w-4 h-4 sm:w-5 sm:h-5 text-amber-500 shrink-0" />;
-      case 'CloudSun': return <CloudSun {...props} className="w-4 h-4 sm:w-5 sm:h-5 text-amber-500 shrink-0" />;
-      case 'Cloud': return <Cloud {...props} className="w-4 h-4 sm:w-5 sm:h-5 text-slate-400 shrink-0" />;
-      case 'CloudRain': return <CloudRain {...props} className="w-4 h-4 sm:w-5 sm:h-5 text-sky-400 shrink-0" />;
+      case 'Sun': return <Sun {...props} className="w-3.5 h-3.5 text-amber-500 shrink-0" />;
+      case 'SunMedium': return <SunMedium {...props} className="w-3.5 h-3.5 text-amber-500 shrink-0" />;
+      case 'CloudSun': return <CloudSun {...props} className="w-3.5 h-3.5 text-amber-500 shrink-0" />;
+      case 'Cloud': return <Cloud {...props} className="w-3.5 h-3.5 text-slate-400 shrink-0" />;
+      case 'CloudRain': return <CloudRain {...props} className="w-3.5 h-3.5 text-sky-400 shrink-0" />;
       case 'CloudSnow':
-      case 'Snowflake': return <Snowflake {...props} className="w-4 h-4 sm:w-5 sm:h-5 text-sky-300 shrink-0" />;
-      default: return <Sun {...props} className="w-4 h-4 sm:w-5 sm:h-5 text-amber-500 shrink-0" />;
+      case 'Snowflake': return <Snowflake {...props} className="w-3.5 h-3.5 text-sky-300 shrink-0" />;
+      default: return <Sun {...props} className="w-3.5 h-3.5 text-amber-500 shrink-0" />;
     }
   };
 
   return (
-    <section className="w-full max-w-full bg-[#F5F7FA] border-b border-slate-200/80 py-2 sm:py-2.5">
+    <section className="w-full max-w-full bg-white/95 backdrop-blur-sm border-b border-slate-200/90 shadow-2xs py-1.5 sm:py-2 overflow-x-hidden">
       <div className="w-full max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
         
-        {/* 3 Low-Height Clean Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-3 w-full">
+        {/* Desktop Layout: Unified, Low-Height Horizontal Strip */}
+        <div className="hidden lg:flex items-center justify-between text-xs text-slate-700 h-7">
           
-          {/* Card 1: Live Persian Date & Exact Time */}
-          <div className="bg-white rounded-xl border border-slate-200 p-2.5 sm:p-3 flex items-center justify-between shadow-2xs min-w-0">
-            <div className="flex items-center gap-2 min-w-0">
-              <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-orange-50 text-[#FF8A00] flex items-center justify-center shrink-0">
-                <Calendar className="w-4 h-4" />
-              </div>
-              <div className="flex flex-col min-w-0">
-                <span className="text-xs sm:text-sm font-bold text-slate-900 truncate">
-                  {persianDate.fullShamsi}
-                </span>
-                <span className="text-[10px] sm:text-[11px] text-slate-500 truncate">
-                  {persianDate.occasion || `برابر با ${persianDate.gregorianDate}`}
-                </span>
-              </div>
-            </div>
-
-            {currentTimeStr && (
-              <div className="font-mono text-xs font-bold text-slate-800 bg-slate-50 border border-slate-200 px-2 py-1 rounded-md tabular-nums shrink-0 ml-1">
-                {currentTimeStr}
-              </div>
+          {/* Item 1: Shamsi Date */}
+          <div className="flex items-center gap-1.5 shrink-0">
+            <Calendar className="w-3.5 h-3.5 text-[#FF8A00] shrink-0" />
+            <span className="font-bold text-slate-900">{persianDate.dayOfWeek} {persianDate.dayNumber} {persianDate.monthName} {persianDate.year}</span>
+            {persianDate.occasion && (
+              <span className="text-[11px] text-slate-500 font-normal">({persianDate.occasion})</span>
             )}
           </div>
 
-          {/* Card 2: Real-Time Meshginshahr Weather */}
-          <div className="bg-white rounded-xl border border-slate-200 p-2.5 sm:p-3 flex items-center justify-between shadow-2xs min-w-0">
-            <div className="flex items-center gap-2 min-w-0">
-              <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-sky-50 text-sky-600 flex items-center justify-center shrink-0">
-                {weather ? getWeatherIcon(weather.conditionIcon) : <Sun className="w-4 h-4 text-amber-500" />}
-              </div>
-              
-              {loadingWeather ? (
-                <div className="flex items-center gap-1.5 text-xs text-slate-500">
-                  <RefreshCw className="w-3 h-3 animate-spin text-[#FF8A00]" />
-                  <span>دریافت آب‌وهوا...</span>
-                </div>
-              ) : weather ? (
-                <div className="flex flex-col min-w-0">
-                  <div className="flex items-center gap-1.5 min-w-0">
-                    <span className="font-black text-xs sm:text-sm text-slate-900 tabular-nums shrink-0">
-                      {toPersianDigits(weather.temp)}°C
-                    </span>
-                    <span className="text-xs text-slate-700 truncate font-medium">
-                      {weather.conditionText}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-2 text-[10px] sm:text-[11px] text-slate-500">
-                    <span className="flex items-center gap-0.5">
-                      <Droplets className="w-2.5 h-2.5 text-sky-500" />
-                      {toPersianDigits(weather.humidity)}٪ رطوبت
-                    </span>
-                    <span aria-hidden="true">·</span>
-                    <span className="flex items-center gap-0.5">
-                      <Wind className="w-2.5 h-2.5 text-slate-400" />
-                      {toPersianDigits(weather.windSpeed)} km/h
-                    </span>
-                  </div>
-                </div>
-              ) : (
-                <span className="text-[11px] text-slate-400">اطلاعات در دسترس نیست</span>
-              )}
-            </div>
+          <div className="h-3.5 w-px bg-slate-200 shrink-0" aria-hidden="true" />
 
-            <span className="text-[10px] text-slate-500 font-medium shrink-0 bg-slate-50 px-1.5 py-0.5 rounded border border-slate-100 hidden xs:inline">
-              مشگین‌شهر
+          {/* Item 2: Live Clock */}
+          <div className="flex items-center gap-1.5 shrink-0">
+            <Clock className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+            <span className="text-slate-500 text-[11px]">ساعت رسمی:</span>
+            <span className="font-mono font-bold text-slate-900 tabular-nums">
+              {currentTimeStr || 'در حال دریافت...'}
             </span>
           </div>
 
-          {/* Card 3: Accurate Meshginshahr Prayer Times */}
-          <div className="bg-white rounded-xl border border-slate-200 p-2.5 sm:p-3 flex items-center justify-between shadow-2xs min-w-0">
-            <div className="flex items-center gap-2 min-w-0">
-              <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-amber-50 text-[#FF8A00] flex items-center justify-center shrink-0">
-                <Clock className="w-4 h-4" />
+          <div className="h-3.5 w-px bg-slate-200 shrink-0" aria-hidden="true" />
+
+          {/* Item 3: Weather */}
+          <div className="flex items-center gap-1.5 shrink-0">
+            {weather ? getWeatherIcon(weather.conditionIcon) : <Sun className="w-3.5 h-3.5 text-amber-500" />}
+            <span className="font-bold text-slate-900">مشگین‌شهر:</span>
+            {loadingWeather ? (
+              <span className="text-[11px] text-slate-500 flex items-center gap-1">
+                <RefreshCw className="w-2.5 h-2.5 animate-spin text-[#FF8A00]" />
+                دریافت هوا...
+              </span>
+            ) : weather ? (
+              <div className="flex items-center gap-1 text-[11px]">
+                <span className="font-bold text-slate-900 tabular-nums">{toPersianDigits(weather.temp)}°C</span>
+                <span className="text-slate-600">{weather.conditionText}</span>
+                <span className="text-slate-400">·</span>
+                <span className="text-slate-500 flex items-center gap-0.5">
+                  <Droplets className="w-2.5 h-2.5 text-sky-500" />
+                  {toPersianDigits(weather.humidity)}٪
+                </span>
+                <span className="text-slate-400">·</span>
+                <span className="text-slate-500 flex items-center gap-0.5">
+                  <Wind className="w-2.5 h-2.5 text-slate-400" />
+                  {toPersianDigits(weather.windSpeed)} km/h
+                </span>
               </div>
-              <div className="flex flex-col min-w-0">
-                <div className="flex items-center gap-2 text-xs text-slate-800">
-                  <span className="font-bold text-slate-900 truncate">
-                    {prayerTimes.nextPrayerName}
-                  </span>
-                  <span className="text-[11px] text-[#FF8A00] font-medium truncate">
-                    تا {prayerTimes.timeRemainingToNext}
-                  </span>
-                </div>
-                <div className="flex items-center gap-1.5 text-[10px] text-slate-500 font-mono">
-                  <span>ظهر: {prayerTimes.dhuhr}</span>
-                  <span aria-hidden="true">·</span>
-                  <span>مغرب: {prayerTimes.maghrib}</span>
-                </div>
-              </div>
+            ) : (
+              <span className="text-[11px] text-slate-500">اطلاعات در دسترس نیست</span>
+            )}
+          </div>
+
+          <div className="h-3.5 w-px bg-slate-200 shrink-0" aria-hidden="true" />
+
+          {/* Item 4: Prayer Times */}
+          <div className="flex items-center gap-1.5 shrink-0">
+            <span className="text-[11px] text-[#FF8A00] font-bold">
+              {prayerTimes.nextPrayerName} تا {prayerTimes.timeRemainingToNext}
+            </span>
+            <span className="text-slate-400">·</span>
+            <span className="text-[11px] text-slate-600 font-mono">
+              ظهر {prayerTimes.dhuhr} · مغرب {prayerTimes.maghrib}
+            </span>
+          </div>
+
+        </div>
+
+        {/* Mobile & Tablet Layout: Ultra-Compact 2-Row Strip (Zero Horizontal Overflow, No Big Vertical Cards) */}
+        <div className="lg:hidden flex flex-col gap-1 w-full text-xs">
+          
+          {/* Row 1: Date on Right, Clock on Left */}
+          <div className="flex items-center justify-between w-full">
+            <div className="flex items-center gap-1 min-w-0">
+              <Calendar className="w-3.5 h-3.5 text-[#FF8A00] shrink-0" />
+              <span className="font-bold text-slate-900 text-xs truncate">
+                {persianDate.dayOfWeek} {persianDate.dayNumber} {persianDate.monthName}
+              </span>
+              {persianDate.occasion && (
+                <span className="text-[10px] text-slate-500 hidden sm:inline truncate">
+                  ({persianDate.occasion})
+                </span>
+              )}
             </div>
 
-            <span className="text-[10px] text-slate-500 font-medium shrink-0 bg-slate-50 px-1.5 py-0.5 rounded border border-slate-100">
-              اوقات شرعی
-            </span>
+            <div className="flex items-center gap-1 font-mono font-bold text-slate-900 bg-slate-100/80 px-2 py-0.5 rounded text-[11px] tabular-nums shrink-0">
+              <Clock className="w-3 h-3 text-slate-500" />
+              <span>{currentTimeStr}</span>
+            </div>
+          </div>
+
+          {/* Row 2: Weather on Right, Prayer Times on Left */}
+          <div className="flex items-center justify-between w-full pt-1 border-t border-slate-100 text-[11px]">
+            {/* Weather */}
+            <div className="flex items-center gap-1 min-w-0">
+              {weather ? getWeatherIcon(weather.conditionIcon) : <Sun className="w-3 h-3 text-amber-500" />}
+              <span className="text-slate-700 font-medium shrink-0">مشگین‌شهر:</span>
+              {weather ? (
+                <span className="font-bold text-slate-900 tabular-nums truncate">
+                  {toPersianDigits(weather.temp)}°C {weather.conditionText.split(' ')[0]}
+                </span>
+              ) : (
+                <span className="text-slate-400">در حال دریافت</span>
+              )}
+            </div>
+
+            {/* Prayer Times */}
+            <div className="flex items-center gap-1 text-slate-600 shrink-0 font-medium">
+              <span className="text-[#FF8A00] font-bold">
+                {prayerTimes.nextPrayerName}
+              </span>
+              <span className="text-[10px] text-slate-500">
+                تا {prayerTimes.timeRemainingToNext}
+              </span>
+            </div>
           </div>
 
         </div>

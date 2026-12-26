@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Search, MapPin, ChevronDown, Check, Sparkles, Building, X } from 'lucide-react';
+import { Search, MapPin, ChevronDown, Check, Sparkles, Building, X, Loader2 } from 'lucide-react';
 import { Business, Category } from '../types';
 import { searchBusinesses } from '../utils/searchHelper';
 
@@ -25,22 +25,26 @@ export const Hero: React.FC<HeroProps> = ({
   const [isCategoryOpen, setIsCategoryOpen] = useState(false);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [suggestions, setSuggestions] = useState<Business[]>([]);
+  const [isSearching, setIsSearching] = useState(false);
   const searchContainerRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   // Quick popular search tags
   const popularKeywords = [
-    'کبابی اصیل خیاب',
+    'شهر یئری',
+    'پل معلق مشگین‌شهر',
     'آبگرم قینرجه',
+    'بقعه شیخ حیدر',
+    'کبابی اصیل خیاب',
     'عسل طبیعی سبلان',
-    'داروخانه شبانه‌روزی',
-    'اکوکمپ دورنا',
-    'حلوای سیاه ساوالان'
+    'اکوکمپ دورنا'
   ];
 
-  // Update suggestions as user types
+  // Live intelligent suggestions as user types
   useEffect(() => {
-    if (query.trim().length >= 1) {
-      const results = searchBusinesses(businesses, query, selectedCategory);
+    const trimmed = query.trim();
+    if (trimmed.length >= 1) {
+      const results = searchBusinesses(businesses, trimmed, selectedCategory);
       setSuggestions(results.slice(0, 5));
       setShowSuggestions(true);
     } else {
@@ -61,10 +65,21 @@ export const Hero: React.FC<HeroProps> = ({
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  const handleSearchClick = (e: React.FormEvent) => {
-    e.preventDefault();
+  const triggerSearch = (searchQueryStr: string, catSlug: string) => {
+    setIsSearching(true);
     setShowSuggestions(false);
-    onSearchSubmit(query, selectedCategory);
+    setIsCategoryOpen(false);
+
+    // Provide visual feedback with short smooth timeout
+    setTimeout(() => {
+      setIsSearching(false);
+      onSearchSubmit(searchQueryStr, catSlug);
+    }, 250);
+  };
+
+  const handleSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    triggerSearch(query, selectedCategory);
   };
 
   const handleSuggestionClick = (biz: Business) => {
@@ -74,8 +89,14 @@ export const Hero: React.FC<HeroProps> = ({
 
   const handlePopularClick = (keyword: string) => {
     setQuery(keyword);
-    setShowSuggestions(false);
-    onSearchSubmit(keyword, 'all');
+    triggerSearch(keyword, 'all');
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      triggerSearch(query, selectedCategory);
+    }
   };
 
   const selectedCategoryObj = categories.find(c => c.slug === selectedCategory);
@@ -111,18 +132,19 @@ export const Hero: React.FC<HeroProps> = ({
           از معرفی بهترین کسب‌وکارها تا کشف جاذبه‌های گردشگری و خدمات شهری؛ هر آنچه برای شناخت و تجربه بهتر مشگین‌شهر نیاز دارید، اینجاست.
         </p>
 
-        {/* Redesigned Mobile-Optimized Search Engine */}
+        {/* Central Smart Search Engine Box */}
         <div ref={searchContainerRef} className="relative w-full max-w-3xl mx-auto mb-6">
           <form
-            onSubmit={handleSearchClick}
+            onSubmit={handleSearchSubmit}
             className="flex flex-col md:flex-row items-stretch md:items-center bg-white p-2.5 sm:p-3 rounded-2xl shadow-xl border border-slate-200/90 gap-2 text-right"
           >
-            {/* 1. Category Selector (Top on mobile, Right on desktop) */}
+            {/* 1. Category Selector */}
             <div className="relative w-full md:w-48 shrink-0">
               <button
                 type="button"
                 onClick={() => setIsCategoryOpen(!isCategoryOpen)}
                 className="w-full flex items-center justify-between gap-2 px-3 py-2.5 text-xs sm:text-sm font-semibold text-[#172B4D] bg-slate-100 hover:bg-slate-200/80 rounded-xl transition-colors"
+                aria-label="انتخاب دسته‌بندی"
               >
                 <div className="flex items-center gap-2 truncate">
                   <Building className="w-4 h-4 text-[#FF8A00] shrink-0" />
@@ -173,19 +195,24 @@ export const Hero: React.FC<HeroProps> = ({
             <div className="relative flex-1 w-full flex items-center bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 sm:py-2">
               <Search className="w-4 h-4 text-slate-400 shrink-0 ml-2" />
               <input
+                ref={inputRef}
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
+                onKeyDown={handleKeyDown}
                 onFocus={() => {
                   if (query.trim().length >= 1) setShowSuggestions(true);
                 }}
-                placeholder="جست‌وجوی نام کسب‌وکار، پزشک، رستوران یا محله..."
+                placeholder="جست‌وجوی «شهر یئری»، «پل معلق»، پزشک، هتل یا خدمات..."
                 className="w-full bg-transparent border-0 text-xs sm:text-sm text-[#172B4D] placeholder:text-slate-400 focus:outline-none focus:ring-0 py-1.5"
               />
               {query && (
                 <button
                   type="button"
-                  onClick={() => setQuery('')}
+                  onClick={() => {
+                    setQuery('');
+                    inputRef.current?.focus();
+                  }}
                   className="p-1 text-slate-400 hover:text-slate-600 rounded-md bg-slate-200/60 shrink-0 mr-1"
                   aria-label="پاک کردن متن"
                 >
@@ -194,58 +221,85 @@ export const Hero: React.FC<HeroProps> = ({
               )}
             </div>
 
-            {/* 3. Primary Search Button (Big, touchable on mobile) */}
+            {/* 3. Primary Search Button with Loading Spinner */}
             <button
               type="submit"
-              className="w-full md:w-auto inline-flex items-center justify-center gap-2 py-3 md:py-2.5 px-6 rounded-xl font-bold text-xs sm:text-sm text-white bg-[#FF8A00] hover:bg-[#E67A00] active:scale-[0.98] transition-all shadow-md shadow-[#FF8A00]/30 whitespace-nowrap shrink-0"
+              disabled={isSearching}
+              className="w-full md:w-auto inline-flex items-center justify-center gap-2 py-3 md:py-2.5 px-6 rounded-xl font-bold text-xs sm:text-sm text-white bg-[#FF8A00] hover:bg-[#E67A00] active:scale-[0.98] transition-all shadow-md shadow-[#FF8A00]/30 whitespace-nowrap shrink-0 disabled:opacity-75"
             >
-              <Search className="w-4 h-4" />
-              <span>جست‌وجو</span>
+              {isSearching ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <span>در حال جستجو...</span>
+                </>
+              ) : (
+                <>
+                  <Search className="w-4 h-4" />
+                  <span>جست‌وجو</span>
+                </>
+              )}
             </button>
           </form>
 
-          {/* Autocomplete Dropdown */}
-          {showSuggestions && suggestions.length > 0 && (
+          {/* Autocomplete Dropdown: Real matches only, with direct modal navigation */}
+          {showSuggestions && query.trim().length >= 1 && (
             <div className="absolute top-full right-0 left-0 mt-1.5 bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden z-50 text-right animate-in fade-in duration-150">
-              <div className="p-2 border-b border-slate-100 flex items-center justify-between text-[11px] text-slate-500 px-3.5">
-                <span>پیشنهادات مرتبط:</span>
-                <span className="font-mono">{suggestions.length} مورد</span>
-              </div>
-              <div className="max-h-64 overflow-y-auto divide-y divide-slate-100">
-                {suggestions.map((biz) => (
-                  <div
-                    key={biz.id}
-                    onClick={() => handleSuggestionClick(biz)}
-                    className="flex items-center justify-between p-3 hover:bg-slate-50 cursor-pointer transition-colors"
-                  >
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <div className="w-9 h-9 rounded-lg overflow-hidden shrink-0 bg-slate-100 border border-slate-200">
-                        <img
-                          src={biz.image}
-                          alt={biz.name}
-                          className="w-full h-full object-cover"
-                          onError={(e) => {
-                            (e.target as HTMLElement).style.display = 'none';
-                          }}
-                        />
-                      </div>
-                      <div className="flex flex-col text-right min-w-0">
-                        <span className="font-bold text-xs text-slate-900 truncate">
-                          {biz.name}
-                        </span>
-                        <div className="flex items-center gap-1.5 text-[10px] text-slate-500">
-                          <span>{biz.categoryName}</span>
-                          <span aria-hidden="true">·</span>
-                          <span className="truncate">{biz.neighborhood}</span>
-                        </div>
-                      </div>
-                    </div>
-                    <span className="text-[11px] text-[#FF8A00] font-bold shrink-0 mr-2">
-                      مشاهده &larr;
-                    </span>
+              {suggestions.length > 0 ? (
+                <>
+                  <div className="p-2 border-b border-slate-100 flex items-center justify-between text-[11px] text-slate-500 px-3.5">
+                    <span>پیشنهادات مرتبط:</span>
+                    <span className="font-mono">{suggestions.length} مورد</span>
                   </div>
-                ))}
-              </div>
+                  <div className="max-h-64 overflow-y-auto divide-y divide-slate-100">
+                    {suggestions.map((biz) => (
+                      <div
+                        key={biz.id}
+                        onClick={() => handleSuggestionClick(biz)}
+                        className="flex items-center justify-between p-3 hover:bg-slate-50 cursor-pointer transition-colors"
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <div className="w-9 h-9 rounded-lg overflow-hidden shrink-0 bg-slate-100 border border-slate-200">
+                            <img
+                              src={biz.image}
+                              alt={biz.name}
+                              className="w-full h-full object-cover"
+                              onError={(e) => {
+                                (e.target as HTMLElement).style.display = 'none';
+                              }}
+                            />
+                          </div>
+                          <div className="flex flex-col text-right min-w-0">
+                            <span className="font-bold text-xs text-slate-900 truncate">
+                              {biz.name}
+                            </span>
+                            <div className="flex items-center gap-1.5 text-[10px] text-slate-500">
+                              <span>{biz.categoryName}</span>
+                              <span aria-hidden="true">·</span>
+                              <span className="truncate">{biz.neighborhood}</span>
+                            </div>
+                          </div>
+                        </div>
+                        <span className="text-[11px] text-[#FF8A00] font-bold shrink-0 mr-2">
+                          مشاهده &larr;
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="p-2 bg-slate-50 text-center border-t border-slate-100">
+                    <button
+                      type="button"
+                      onClick={() => triggerSearch(query, selectedCategory)}
+                      className="text-xs font-bold text-[#0A1F44] hover:text-[#FF8A00] transition-colors"
+                    >
+                      نمایش نتایج کامل برای «{query}» &larr;
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <div className="p-4 text-center text-xs text-slate-500">
+                  موردی با عنوان «{query}» پیدا نشد. برای جستجوی عمیق دکمه جستجو را بزنید.
+                </div>
+              )}
             </div>
           )}
         </div>

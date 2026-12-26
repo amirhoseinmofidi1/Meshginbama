@@ -24,7 +24,13 @@ export default function App() {
   const [businesses, setBusinesses] = useState<Business[]>(() => {
     try {
       const saved = localStorage.getItem('meshgin_bama_businesses');
-      if (saved) return JSON.parse(saved);
+      if (saved) {
+        const parsed: Business[] = JSON.parse(saved);
+        const map = new Map<string, Business>();
+        INITIAL_BUSINESSES.forEach(b => map.set(b.id, b));
+        parsed.forEach(b => map.set(b.id, b));
+        return Array.from(map.values());
+      }
     } catch {}
     return INITIAL_BUSINESSES;
   });

@@ -17,8 +17,12 @@ export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose }) => {
       >
         <div className="bg-[#0A1F44] text-white p-4 sm:p-8 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-[#FF8A00] flex items-center justify-center text-white font-black text-xl">
-              م
+            <div className="bg-white/95 rounded-xl px-2.5 py-1 shrink-0 shadow-sm">
+              <img
+                src="/assets/aistudio/IMG_1346_0bb01dd7.jpeg"
+                alt="لوگوی رسمی مشگین با ما"
+                className="h-8 w-auto object-contain"
+              />
             </div>
             <div>
               <h2 className="text-xl font-black">درباره پورتال «مشگین با ما»</h2>

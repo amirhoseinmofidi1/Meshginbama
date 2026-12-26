@@ -38,14 +38,12 @@ export const Footer: React.FC<FooterProps> = ({
           
           {/* Column 1: Brand & Tagline */}
           <div className="space-y-4">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-[#FF8A00] to-[#FFA033] flex items-center justify-center text-white font-black text-xl shadow-md">
-                م
-              </div>
-              <div className="flex flex-col">
-                <span className="text-xl font-black text-white">مشگین با ما</span>
-                <span className="text-xs text-[#FF8A00] font-medium">همه شهر، در یک نگاه</span>
-              </div>
+            <div className="bg-white/95 rounded-xl px-3 py-1.5 inline-block shadow-sm">
+              <img
+                src="/assets/aistudio/IMG_1346_0bb01dd7.jpeg"
+                alt="لوگوی رسمی مشگین با ما"
+                className="h-8 sm:h-10 w-auto object-contain"
+              />
             </div>
 
             <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
@@ -53,25 +51,17 @@ export const Footer: React.FC<FooterProps> = ({
             </p>
 
             <div className="pt-2">
-              <span className="text-xs font-bold text-slate-300 block mb-2">ما را دنبال کنید:</span>
+              <span className="text-xs font-bold text-slate-300 block mb-2">ارتباط با ما در شبکه‌های اجتماعی:</span>
               <div className="flex items-center gap-3">
                 <a
-                  href="https://instagram.com"
+                  href="https://www.instagram.com/meshginbama.ir/"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="w-8 h-8 rounded-lg bg-white/10 hover:bg-[#FF8A00] flex items-center justify-center transition-colors text-white"
-                  title="اینستاگرام مشگین با ما"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/10 hover:bg-[#FF8A00] transition-colors text-white text-xs font-medium font-mono"
+                  title="صفحه رسمی اینستاگرام مشگین با ما"
                 >
                   <Instagram className="w-4 h-4" />
-                </a>
-                <a
-                  href="https://t.me"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="w-8 h-8 rounded-lg bg-white/10 hover:bg-[#FF8A00] flex items-center justify-center transition-colors text-white"
-                  title="کانال تلگرام مشگین با ما"
-                >
-                  <Send className="w-4 h-4" />
+                  <span>@meshginbama.ir</span>
                 </a>
               </div>
             </div>
@@ -190,11 +180,31 @@ export const Footer: React.FC<FooterProps> = ({
               ))}
             </div>
 
-            <div className="mt-4 pt-3 border-t border-white/10">
-              <span className="block text-xs text-slate-400 mb-1">پشتیبانی پورتال مشگین با ما:</span>
-              <span className="text-xs font-mono font-bold text-[#FF8A00]">
-                {toPersianDigits('04532520000')}
-              </span>
+            <div className="mt-4 pt-3 border-t border-white/10 space-y-1.5">
+              <div className="text-xs text-slate-300">
+                <span>مدیریت: </span>
+                <span className="font-bold text-white">امیرحسین مفیدی</span>
+              </div>
+              <div className="text-xs text-slate-300 flex items-center justify-between">
+                <span>شماره تماس پشتیبانی:</span>
+                <a
+                  href="tel:09307705415"
+                  className="font-mono font-bold text-[#FF8A00] hover:underline hover:text-orange-400 transition-colors direction-ltr"
+                >
+                  ۰۹۳۰۷۷۰۵۴۱۵
+                </a>
+              </div>
+              <div className="text-xs text-slate-300 flex items-center justify-between">
+                <span>اینستاگرام رسمی:</span>
+                <a
+                  href="https://www.instagram.com/meshginbama.ir/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-mono text-slate-200 hover:text-[#FF8A00] transition-colors"
+                >
+                  @meshginbama.ir
+                </a>
+              </div>
             </div>
           </div>
 

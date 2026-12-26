@@ -67,25 +67,22 @@ export const Header: React.FC<HeaderProps> = ({
         <div className="w-full max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between gap-2 sm:gap-4 md:gap-8 w-full">
             
-            {/* Right Side: Brand Lockup (Logo + Title + Tagline) */}
+            {/* Right Side: Official Brand Logo */}
             <a
               href="#hero"
               onClick={(e) => {
                 e.preventDefault();
                 handleNavClick('hero');
               }}
-              className="flex items-center gap-2 sm:gap-3 shrink-0 group focus:outline-none"
+              className="flex items-center shrink-0 group focus:outline-none"
+              title="مشگین با ما - همه شهر، در یک نگاه"
             >
-              <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-tr from-[#FF8A00] to-[#FFA033] flex items-center justify-center text-white shadow-sm font-black text-base sm:text-xl shrink-0">
-                م
-              </div>
-              <div className="flex flex-col text-right">
-                <span className="text-base sm:text-lg md:text-xl font-black tracking-tight text-white group-hover:text-[#FF8A00] transition-colors leading-tight whitespace-nowrap">
-                  مشگین با ما
-                </span>
-                <span className="text-[10px] sm:text-[11px] text-slate-300 font-medium leading-tight whitespace-nowrap mt-0.5">
-                  همه شهر، در یک نگاه
-                </span>
+              <div className="bg-white/95 hover:bg-white rounded-xl px-2 py-1 sm:px-2.5 sm:py-1.5 shadow-sm transition-all flex items-center">
+                <img
+                  src="/assets/aistudio/IMG_1346_0bb01dd7.jpeg"
+                  alt="لوگوی رسمی مشگین با ما"
+                  className="h-7 sm:h-8 md:h-9 w-auto object-contain shrink-0"
+                />
               </div>
             </a>
 
@@ -173,14 +170,12 @@ export const Header: React.FC<HeaderProps> = ({
           <aside className="fixed top-0 right-0 bottom-0 w-[290px] max-w-[85vw] bg-[#0A1F44] text-white p-5 flex flex-col z-50 shadow-2xl border-l border-white/10 animate-in slide-in-from-right duration-200 overflow-y-auto">
             {/* Drawer Header */}
             <div className="flex items-center justify-between pb-4 border-b border-white/10">
-              <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-lg bg-[#FF8A00] flex items-center justify-center font-black text-sm">
-                  م
-                </div>
-                <div className="flex flex-col text-right">
-                  <span className="font-black text-sm text-white">مشگین با ما</span>
-                  <span className="text-[10px] text-slate-300">همه شهر، در یک نگاه</span>
-                </div>
+              <div className="bg-white/95 rounded-xl px-2.5 py-1.5 shadow-sm">
+                <img
+                  src="/assets/aistudio/IMG_1346_0bb01dd7.jpeg"
+                  alt="مشگین با ما"
+                  className="h-7 w-auto object-contain"
+                />
               </div>
               <button
                 onClick={() => setMobileMenuOpen(false)}

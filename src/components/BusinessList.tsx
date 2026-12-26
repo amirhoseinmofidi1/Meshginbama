@@ -183,10 +183,12 @@ export const BusinessList: React.FC<BusinessListProps> = ({
           <div className="text-center py-12 sm:py-16 bg-[#F5F7FA] rounded-2xl border border-dashed border-slate-300 p-6">
             <Building className="w-10 h-10 sm:w-12 sm:h-12 text-slate-400 mx-auto mb-3" />
             <h3 className="text-base sm:text-lg font-bold text-slate-800 mb-1">
-              هیچ کسب‌وکاری با این مشخصات یافت نشد
+              {searchQuery ? 'متأسفانه نتیجه‌ای برای جستجوی شما پیدا نشد.' : 'هیچ موردی با این فیلترها یافت نشد.'}
             </h3>
             <p className="text-xs text-slate-500 max-w-sm mx-auto mb-4">
-              فیلترهای اعمال‌شده را تغییر دهید یا واژه جست‌وجوی دیگری را امتحان نمایید.
+              {searchQuery 
+                ? `هیچ نتیجه مرتبطی برای عبارت «${searchQuery}» در پایگاه اطلاعاتی مشگین‌شهر ثبت نشده است.` 
+                : 'فیلترهای اعمال‌شده را تغییر دهید یا واژه جست‌وجوی دیگری را امتحان نمایید.'}
             </p>
             <button
               onClick={() => {
@@ -195,9 +197,9 @@ export const BusinessList: React.FC<BusinessListProps> = ({
                 setOnlyOpen(false);
                 setOnlyVerified(false);
               }}
-              className="px-4 py-2 bg-[#0A1F44] text-white rounded-xl text-xs font-bold hover:bg-[#122b5e]"
+              className="px-4 py-2 bg-[#0A1F44] text-white rounded-xl text-xs font-bold hover:bg-[#122b5e] transition-colors"
             >
-              نمایش همه کسب‌وکارها
+              حذف فیلتر و مشاهده همه موارد
             </button>
           </div>
         )}
