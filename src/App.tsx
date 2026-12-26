@@ -18,6 +18,7 @@ import { AdminPanel } from './components/AdminPanel';
 import { AboutModal } from './components/AboutModal';
 import { ContactModal } from './components/ContactModal';
 import { Footer } from './components/Footer';
+import { MobileBottomNav } from './components/MobileBottomNav';
 
 export default function App() {
   // 1. Core State & Local Persistence
@@ -72,12 +73,14 @@ export default function App() {
   // 4. Smooth Section Scrolling Helper
   const scrollToSection = (sectionId: string) => {
     setActiveSection(sectionId);
-    const element = document.getElementById(sectionId);
-    if (element) {
-      const yOffset = -70; // Header height compensation
-      const y = element.getBoundingClientRect().top + window.pageYOffset + yOffset;
-      window.scrollTo({ top: y, behavior: 'smooth' });
-    }
+    setTimeout(() => {
+      const element = document.getElementById(sectionId);
+      if (element) {
+        const yOffset = -70; // Header height compensation
+        const y = element.getBoundingClientRect().top + window.pageYOffset + yOffset;
+        window.scrollTo({ top: y, behavior: 'smooth' });
+      }
+    }, 50);
   };
 
   // 5. Search & Category Handlers
@@ -176,23 +179,27 @@ export default function App() {
           onSelectCategory={handleSelectCategory}
         />
 
-        {/* 5. Business Directory (Filterable, Sortable, Detail Modals) */}
-        <BusinessList
-          businesses={searchedBusinesses}
-          categories={CATEGORIES}
-          selectedCategorySlug={selectedCategorySlug}
-          onSelectCategorySlug={setSelectedCategorySlug}
-          searchQuery={searchQuery}
-          onClearSearch={() => setSearchQuery('')}
-          onSelectBusiness={(biz) => setSelectedBusiness(biz)}
-          onDirectRoute={handleDirectRoute}
-        />
+        {/* 5. Business Directory (Rendered when searching or filtering by category) */}
+        {(searchQuery || selectedCategorySlug !== 'all') && (
+          <BusinessList
+            businesses={searchedBusinesses}
+            categories={CATEGORIES}
+            selectedCategorySlug={selectedCategorySlug}
+            onSelectCategorySlug={setSelectedCategorySlug}
+            searchQuery={searchQuery}
+            onClearSearch={() => setSearchQuery('')}
+            onSelectBusiness={(biz) => setSelectedBusiness(biz)}
+            onDirectRoute={handleDirectRoute}
+          />
+        )}
 
-        {/* 6. Tourism Showcase (Sabalan, Suspension Bridge, Sheikh Heydar, Shahr Yeri, Springs) */}
-        <TourismShowcase
-          attractions={ATTRACTIONS}
-          onOpenLocationOnMap={handleOpenMapLocation}
-        />
+        {/* 6. Tourism Showcase (Rendered when tourism section is active) */}
+        {activeSection === 'tourism' && (
+          <TourismShowcase
+            attractions={ATTRACTIONS}
+            onOpenLocationOnMap={handleOpenMapLocation}
+          />
+        )}
 
         {/* 7. Interactive OpenStreetMap & Leaflet Map */}
         <MeshginMap
@@ -247,6 +254,12 @@ export default function App() {
       <ContactModal
         isOpen={isContactOpen}
         onClose={() => setIsContactOpen(false)}
+      />
+
+      <MobileBottomNav
+        activeSection={activeSection}
+        onNavigate={scrollToSection}
+        onOpenRegister={() => setIsRegisterOpen(true)}
       />
     </div>
   );

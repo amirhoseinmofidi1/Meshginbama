@@ -1,0 +1,66 @@
+import React from 'react';
+import { Home, Layers, Compass, Mountain, PlusCircle } from 'lucide-react';
+
+interface MobileBottomNavProps {
+  activeSection: string;
+  onNavigate: (sectionId: string) => void;
+  onOpenRegister: () => void;
+}
+
+export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
+  activeSection,
+  onNavigate,
+  onOpenRegister
+}) => {
+  return (
+    <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200/90 px-2 py-2 flex items-center justify-around text-[11px] font-bold text-slate-700 shadow-2xl">
+      <button
+        onClick={() => onNavigate('hero')}
+        className={`flex flex-col items-center gap-1 transition-colors ${
+          activeSection === 'hero' ? 'text-[#FF8A00]' : 'text-slate-600 hover:text-[#0A1F44]'
+        }`}
+      >
+        <Home className="w-5 h-5" />
+        <span>خانه</span>
+      </button>
+
+      <button
+        onClick={() => onNavigate('categories')}
+        className={`flex flex-col items-center gap-1 transition-colors ${
+          activeSection === 'categories' ? 'text-[#FF8A00]' : 'text-slate-600 hover:text-[#0A1F44]'
+        }`}
+      >
+        <Layers className="w-5 h-5" />
+        <span>دسته‌ها</span>
+      </button>
+
+      <button
+        onClick={() => onOpenRegister()}
+        className="flex flex-col items-center gap-1 text-white bg-[#FF8A00] px-3 py-1.5 rounded-xl shadow-md shadow-[#FF8A00]/30 -mt-3"
+      >
+        <PlusCircle className="w-5 h-5" />
+        <span className="text-[10px]">ثبت کسب‌وکار</span>
+      </button>
+
+      <button
+        onClick={() => onNavigate('tourism')}
+        className={`flex flex-col items-center gap-1 transition-colors ${
+          activeSection === 'tourism' ? 'text-[#FF8A00]' : 'text-slate-600 hover:text-[#0A1F44]'
+        }`}
+      >
+        <Mountain className="w-5 h-5" />
+        <span>گردشگری</span>
+      </button>
+
+      <button
+        onClick={() => onNavigate('map')}
+        className={`flex flex-col items-center gap-1 transition-colors ${
+          activeSection === 'map' ? 'text-[#FF8A00]' : 'text-slate-600 hover:text-[#0A1F44]'
+        }`}
+      >
+        <Compass className="w-5 h-5" />
+        <span>نقشه</span>
+      </button>
+    </div>
+  );
+};

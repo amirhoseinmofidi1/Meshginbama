@@ -25,7 +25,7 @@ export const TourismShowcase: React.FC<TourismShowcaseProps> = ({
               <span>شکوه طبیعت، تاریخ کهن و آبدرمانی‌های طبیعی</span>
             </div>
             <h2 className="text-2xl sm:text-3xl font-black text-[#0A1F44] tracking-tight">
-              جاذبه‌های گردشگری و توریستی مشگین‌شهر
+              مشکین‌شهر را کشف کن
             </h2>
           </div>
           <p className="text-xs sm:text-sm text-slate-500 max-w-md">

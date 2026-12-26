@@ -1,7 +1,8 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Search, MapPin, ChevronDown, Check, Sparkles, Building, X, Loader2 } from 'lucide-react';
+import { Search, MapPin, ChevronDown, Check, Sparkles, Building, X, Loader2, Layers } from 'lucide-react';
 import { Business, Category } from '../types';
 import { searchBusinesses } from '../utils/searchHelper';
+import { toPersianDigits } from '../utils/persianDate';
 
 interface HeroProps {
   categories: Category[];
@@ -122,14 +123,14 @@ export const Hero: React.FC<HeroProps> = ({
           <span>پورتال رسمی و دایرکتوری هوشمند شهری مشگین‌شهر</span>
         </div>
 
-        {/* Main Title: Meshgin Ba Ma; Hame Shahr Dar Yek Negah */}
+        {/* Main Title */}
         <h1 className="text-2xl sm:text-3xl md:text-5xl lg:text-6xl font-black text-white tracking-tight leading-snug sm:leading-tight mb-3 text-balance max-w-3xl mx-auto">
-          مشگین با ما؛ <span className="text-[#FF8A00]">همه شهر، در یک نگاه</span>
+          مشکین‌شهر، <span className="text-[#FF8A00]">نزدیک‌تر از همیشه</span>
         </h1>
 
         {/* Value Proposition Description */}
         <p className="text-xs sm:text-sm md:text-base text-slate-200 max-w-xl mx-auto leading-relaxed mb-6 sm:mb-8 text-balance px-2">
-          از معرفی بهترین کسب‌وکارها تا کشف جاذبه‌های گردشگری و خدمات شهری؛ هر آنچه برای شناخت و تجربه بهتر مشگین‌شهر نیاز دارید، اینجاست.
+          از پیدا کردن بهترین کسب‌وکارها تا کشف جاذبه‌های گردشگری و خدمات شهری؛ هر آنچه برای شناخت و تجربه بهتر مشکین‌شهر نیاز دارید، اینجاست.
         </p>
 
         {/* Central Smart Search Engine Box */}
@@ -319,31 +320,30 @@ export const Hero: React.FC<HeroProps> = ({
           ))}
         </div>
 
-        {/* Compact Trust Strip */}
-        <div className="mt-6 pt-5 border-t border-white/10 grid grid-cols-2 md:grid-cols-4 gap-3 text-center max-w-2xl mx-auto">
-          <div className="flex flex-col items-center">
-            <span className="font-black text-xl sm:text-2xl md:text-3xl text-white font-mono tabular-nums">
-              ۳۵۰+
-            </span>
-            <span className="text-[10px] sm:text-xs text-slate-400 mt-0.5">کسب‌وکار ثبت‌شده</span>
+        {/* Real Database Stats Cards */}
+        <div className="mt-6 pt-5 border-t border-white/10 grid grid-cols-2 gap-3 max-w-sm mx-auto">
+          <div className="bg-white/10 backdrop-blur-xs border border-white/15 rounded-2xl p-3 flex items-center gap-3 text-right shadow-sm">
+            <div className="w-9 h-9 rounded-xl bg-[#FF8A00] text-white flex items-center justify-center shrink-0 shadow-sm">
+              <Building className="w-5 h-5" />
+            </div>
+            <div>
+              <span className="block font-black text-lg sm:text-xl text-white font-mono tabular-nums leading-none mb-1">
+                {toPersianDigits(businesses.length)}
+              </span>
+              <span className="text-[11px] text-slate-300 font-medium">کسب‌وکار ثبت‌شده</span>
+            </div>
           </div>
-          <div className="flex flex-col items-center">
-            <span className="font-black text-xl sm:text-2xl md:text-3xl text-[#FF8A00] font-mono tabular-nums">
-              ۲۰
-            </span>
-            <span className="text-[10px] sm:text-xs text-slate-400 mt-0.5">دسته‌بندی اصناف</span>
-          </div>
-          <div className="flex flex-col items-center">
-            <span className="font-black text-xl sm:text-2xl md:text-3xl text-white font-mono tabular-nums">
-              ۱۵+
-            </span>
-            <span className="text-[10px] sm:text-xs text-slate-400 mt-0.5">جاذبه گردشگری و آبگرم</span>
-          </div>
-          <div className="flex flex-col items-center">
-            <span className="font-black text-xl sm:text-2xl md:text-3xl text-[#FF8A00] font-mono tabular-nums">
-              ۱۰۰٪
-            </span>
-            <span className="text-[10px] sm:text-xs text-slate-400 mt-0.5">اطلاعات بومی و محلی</span>
+
+          <div className="bg-white/10 backdrop-blur-xs border border-white/15 rounded-2xl p-3 flex items-center gap-3 text-right shadow-sm">
+            <div className="w-9 h-9 rounded-xl bg-white/20 text-white flex items-center justify-center shrink-0 shadow-sm">
+              <Layers className="w-5 h-5" />
+            </div>
+            <div>
+              <span className="block font-black text-lg sm:text-xl text-[#FF8A00] font-mono tabular-nums leading-none mb-1">
+                {toPersianDigits(categories.length)}
+              </span>
+              <span className="text-[11px] text-slate-300 font-medium">دسته‌بندی صنفی</span>
+            </div>
           </div>
         </div>
 
