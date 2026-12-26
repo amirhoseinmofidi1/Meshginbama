@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import { MapPin, Navigation, Eye, Layers, Compass } from 'lucide-react';
 import { Business, Attraction } from '../types';
+import { useTheme } from '../context/ThemeContext';
 
 interface MeshginMapProps {
   businesses: Business[];
@@ -16,8 +17,10 @@ export const MeshginMap: React.FC<MeshginMapProps> = ({
   focusedLocation,
   onSelectBusiness
 }) => {
+  const { theme } = useTheme();
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<L.Map | null>(null);
+  const tileLayerRef = useRef<L.TileLayer | null>(null);
   const markersLayerRef = useRef<L.LayerGroup | null>(null);
 
   const [activeFilter, setActiveFilter] = useState<'all' | 'attractions' | 'businesses'>('all');
@@ -53,10 +56,16 @@ export const MeshginMap: React.FC<MeshginMapProps> = ({
         scrollWheelZoom: false,
       });
 
-      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+      const tileUrl = theme === 'dark'
+        ? 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'
+        : 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
+
+      const tileLayer = L.tileLayer(tileUrl, {
+        attribution: theme === 'dark' ? '&copy; CARTO' : '&copy; OpenStreetMap',
         maxZoom: 19,
       }).addTo(map);
+
+      tileLayerRef.current = tileLayer;
 
       const markersGroup = L.layerGroup().addTo(map);
       markersLayerRef.current = markersGroup;
@@ -70,6 +79,17 @@ export const MeshginMap: React.FC<MeshginMapProps> = ({
       }
     };
   }, []);
+
+  // Update tile layer when theme changes
+  useEffect(() => {
+    const tileLayer = tileLayerRef.current;
+    if (tileLayer) {
+      const tileUrl = theme === 'dark'
+        ? 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'
+        : 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
+      tileLayer.setUrl(tileUrl);
+    }
+  }, [theme]);
 
   // Update Markers when filter, businesses, or attractions change
   useEffect(() => {
@@ -142,49 +162,49 @@ export const MeshginMap: React.FC<MeshginMapProps> = ({
   }, [focusedLocation]);
 
   return (
-    <section id="map" className="py-10 sm:py-14 bg-white border-t border-slate-200 w-full max-w-full">
+    <section id="map" className="py-10 sm:py-14 bg-white dark:bg-[#0B1220] border-t border-[#E5EAF2] dark:border-[#293B56] w-full max-w-full transition-colors duration-300">
       <div className="w-full max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8">
         
         {/* Section Header */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between mb-6 sm:mb-8 pb-3 sm:pb-4 border-b border-slate-200 gap-3">
+        <div className="flex flex-col md:flex-row md:items-end justify-between mb-6 sm:mb-8 pb-3 sm:pb-4 border-b border-[#E5EAF2] dark:border-[#293B56] gap-3 transition-colors">
           <div>
-            <div className="flex items-center gap-1.5 text-[11px] sm:text-xs font-bold text-[#FF8A00] mb-1">
+            <div className="flex items-center gap-1.5 text-[11px] sm:text-xs font-bold text-[#FF8A00] dark:text-[#FFAA35] mb-1">
               <Compass className="w-3.5 h-3.5" />
               <span>نقشه زنده و تعاملی شهرستان مشگین‌شهر</span>
             </div>
-            <h2 className="text-xl sm:text-2xl md:text-3xl font-black text-[#0A1F44] tracking-tight">
+            <h2 className="text-xl sm:text-2xl md:text-3xl font-black text-[#10264B] dark:text-[#F1F5FC] tracking-tight transition-colors">
               کاوش مکانی مراکز تفریحی و تجاری شهر
             </h2>
           </div>
 
           {/* Interactive Responsive Map Filter Selector */}
-          <div className="w-full sm:w-auto grid grid-cols-3 sm:flex items-center gap-1 p-1 bg-slate-100 rounded-xl border border-slate-200 text-[11px] sm:text-xs font-medium">
+          <div className="w-full sm:w-auto grid grid-cols-3 sm:flex items-center gap-1 p-1 bg-[#EDF1F7] dark:bg-[#172640] rounded-xl border border-[#E5EAF2] dark:border-[#293B56] text-[11px] sm:text-xs font-medium">
             <button
               onClick={() => setActiveFilter('all')}
-              className={`py-1.5 px-2 sm:px-3 rounded-lg text-center transition-colors truncate ${
+              className={`py-1.5 px-2 sm:px-3 rounded-lg text-center transition-colors truncate cursor-pointer ${
                 activeFilter === 'all'
-                  ? 'bg-white text-[#0A1F44] shadow-2xs font-bold'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-white dark:bg-[#294568] text-[#10264B] dark:text-white shadow-2xs font-bold'
+                  : 'text-[#718096] dark:text-[#A8B5C9] hover:text-[#17243A] dark:hover:text-white'
               }`}
             >
               همه نشانگرها
             </button>
             <button
               onClick={() => setActiveFilter('attractions')}
-              className={`py-1.5 px-2 sm:px-3 rounded-lg text-center transition-colors truncate ${
+              className={`py-1.5 px-2 sm:px-3 rounded-lg text-center transition-colors truncate cursor-pointer ${
                 activeFilter === 'attractions'
                   ? 'bg-[#FF8A00] text-white shadow-2xs font-bold'
-                  : 'text-slate-600 hover:text-slate-900'
+                  : 'text-[#718096] dark:text-[#A8B5C9] hover:text-[#17243A] dark:hover:text-white'
               }`}
             >
               گردشگری
             </button>
             <button
               onClick={() => setActiveFilter('businesses')}
-              className={`py-1.5 px-2 sm:px-3 rounded-lg text-center transition-colors truncate ${
+              className={`py-1.5 px-2 sm:px-3 rounded-lg text-center transition-colors truncate cursor-pointer ${
                 activeFilter === 'businesses'
-                  ? 'bg-[#0A1F44] text-white shadow-2xs font-bold'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-[#10264B] dark:bg-[#294568] text-white shadow-2xs font-bold'
+                  : 'text-[#718096] dark:text-[#A8B5C9] hover:text-[#17243A] dark:hover:text-white'
               }`}
             >
               کسب‌وکارها
@@ -193,18 +213,18 @@ export const MeshginMap: React.FC<MeshginMapProps> = ({
         </div>
 
         {/* Map Viewport Container */}
-        <div className="relative rounded-2xl sm:rounded-3xl overflow-hidden shadow-md border border-slate-300 h-[320px] sm:h-[450px] w-full bg-slate-100">
+        <div className="relative rounded-2xl sm:rounded-3xl overflow-hidden shadow-md border border-[#E5EAF2] dark:border-[#293B56] h-[320px] sm:h-[450px] w-full bg-slate-100 dark:bg-[#172640]">
           <div ref={mapContainerRef} className="w-full h-full z-0" />
 
           {/* Map Overlay Quick Legend */}
-          <div className="absolute bottom-3 right-3 z-10 bg-white/90 backdrop-blur-md p-2.5 rounded-xl border border-slate-200 shadow-md text-[10px] sm:text-xs space-y-1 hidden sm:block">
+          <div className="absolute bottom-3 right-3 z-10 bg-white/95 dark:bg-[#172640]/95 backdrop-blur-md p-2.5 rounded-xl border border-[#E5EAF2] dark:border-[#293B56] shadow-md text-[10px] sm:text-xs space-y-1 hidden sm:block">
             <div className="flex items-center gap-1.5">
               <span className="w-2.5 h-2.5 rounded-full bg-[#FF8A00] inline-block" />
-              <span className="font-medium text-slate-800">مکان‌های توریستی و آبگرم</span>
+              <span className="font-medium text-[#17243A] dark:text-slate-200">مکان‌های توریستی و آبگرم</span>
             </div>
             <div className="flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#0A1F44] inline-block" />
-              <span className="font-medium text-slate-800">مشاغل و خدمات شهری</span>
+              <span className="w-2.5 h-2.5 rounded-full bg-[#10264B] dark:bg-[#294568] inline-block" />
+              <span className="font-medium text-[#17243A] dark:text-slate-200">مشاغل و خدمات شهری</span>
             </div>
           </div>
         </div>

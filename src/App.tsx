@@ -19,6 +19,7 @@ import { AboutModal } from './components/AboutModal';
 import { ContactModal } from './components/ContactModal';
 import { Footer } from './components/Footer';
 import { MobileBottomNav } from './components/MobileBottomNav';
+import { ThemeProvider } from './context/ThemeContext';
 
 export default function App() {
   // 1. Core State & Local Persistence
@@ -152,122 +153,124 @@ export default function App() {
   const searchedBusinesses = searchBusinesses(businesses, searchQuery, selectedCategorySlug);
 
   return (
-    <div className="min-h-screen w-full max-w-full flex flex-col bg-[#F5F7FA] text-[#172B4D] selection:bg-[#FF8A00]/20 selection:text-[#0A1F44] overflow-x-hidden">
-      {/* 1. Header (Sticky Top Bar Contract) */}
-      <Header
-        activeSection={activeSection}
-        onNavigate={scrollToSection}
-        onOpenRegister={() => setIsRegisterOpen(true)}
-        onOpenAdmin={() => setIsAdminOpen(true)}
-        onOpenAbout={() => setIsAboutOpen(true)}
-        onOpenContact={() => setIsContactOpen(true)}
-        pendingApprovalsCount={pendingBusinesses.length}
-      />
-
-      {/* 2. Real-Time City Live Bar (Weather, Shamsi Calendar, Prayer Times) */}
-      <CityLiveBar />
-
-      <main className="flex-1 w-full max-w-full overflow-x-hidden">
-        {/* 3. Hero Section with Real Intelligent Search Engine */}
-        <Hero
-          categories={CATEGORIES}
-          businesses={businesses}
-          onSelectBusiness={(biz) => setSelectedBusiness(biz)}
-          onSearchSubmit={handleSearchSubmit}
-          initialQuery={searchQuery}
-          initialCategory={selectedCategorySlug}
+    <ThemeProvider>
+      <div className="min-h-screen w-full max-w-full flex flex-col bg-[#F5F7FC] dark:bg-[#0B1220] text-[#17243A] dark:text-[#F1F5FC] selection:bg-[#FF8A00]/20 selection:text-[#10264B] overflow-x-hidden transition-colors duration-300">
+        {/* 1. Header (Sticky Top Bar Contract) */}
+        <Header
+          activeSection={activeSection}
+          onNavigate={scrollToSection}
+          onOpenRegister={() => setIsRegisterOpen(true)}
+          onOpenAdmin={() => setIsAdminOpen(true)}
+          onOpenAbout={() => setIsAboutOpen(true)}
+          onOpenContact={() => setIsContactOpen(true)}
+          pendingApprovalsCount={pendingBusinesses.length}
         />
 
-        {/* 4. 20 Official Business Categories Grid */}
-        <CategoryGrid
-          categories={CATEGORIES}
-          selectedCategory={selectedCategorySlug}
+        {/* 2. Real-Time City Live Bar (Weather, Shamsi Calendar, Prayer Times) */}
+        <CityLiveBar />
+
+        <main className="flex-1 w-full max-w-full overflow-x-hidden">
+          {/* 3. Hero Section with Real Intelligent Search Engine */}
+          <Hero
+            categories={CATEGORIES}
+            businesses={businesses}
+            onSelectBusiness={(biz) => setSelectedBusiness(biz)}
+            onSearchSubmit={handleSearchSubmit}
+            initialQuery={searchQuery}
+            initialCategory={selectedCategorySlug}
+          />
+
+          {/* 4. 20 Official Business Categories Grid */}
+          <CategoryGrid
+            categories={CATEGORIES}
+            selectedCategory={selectedCategorySlug}
+            onSelectCategory={handleSelectCategory}
+          />
+
+          {/* 5. Business Directory (Rendered when searching or filtering by category) */}
+          {(searchQuery || selectedCategorySlug !== 'all') && (
+            <BusinessList
+              businesses={searchedBusinesses}
+              categories={CATEGORIES}
+              selectedCategorySlug={selectedCategorySlug}
+              onSelectCategorySlug={setSelectedCategorySlug}
+              searchQuery={searchQuery}
+              onClearSearch={() => setSearchQuery('')}
+              onSelectBusiness={(biz) => setSelectedBusiness(biz)}
+              onDirectRoute={handleDirectRoute}
+            />
+          )}
+
+          {/* 6. Tourism Showcase (Rendered when tourism section is active) */}
+          {activeSection === 'tourism' && (
+            <TourismShowcase
+              attractions={ATTRACTIONS}
+              onOpenLocationOnMap={handleOpenMapLocation}
+            />
+          )}
+
+          {/* 7. Interactive OpenStreetMap & Leaflet Map */}
+          <MeshginMap
+            businesses={businesses}
+            attractions={ATTRACTIONS}
+            focusedLocation={focusedLocation}
+            onSelectBusiness={(biz) => setSelectedBusiness(biz)}
+          />
+        </main>
+
+        {/* 8. Footer with City Emergency Numbers & Brand Heritage */}
+        <Footer
+          onOpenAbout={() => setIsAboutOpen(true)}
+          onOpenContact={() => setIsContactOpen(true)}
+          onOpenRegister={() => setIsRegisterOpen(true)}
           onSelectCategory={handleSelectCategory}
         />
 
-        {/* 5. Business Directory (Rendered when searching or filtering by category) */}
-        {(searchQuery || selectedCategorySlug !== 'all') && (
-          <BusinessList
-            businesses={searchedBusinesses}
-            categories={CATEGORIES}
-            selectedCategorySlug={selectedCategorySlug}
-            onSelectCategorySlug={setSelectedCategorySlug}
-            searchQuery={searchQuery}
-            onClearSearch={() => setSearchQuery('')}
-            onSelectBusiness={(biz) => setSelectedBusiness(biz)}
-            onDirectRoute={handleDirectRoute}
-          />
-        )}
-
-        {/* 6. Tourism Showcase (Rendered when tourism section is active) */}
-        {activeSection === 'tourism' && (
-          <TourismShowcase
-            attractions={ATTRACTIONS}
-            onOpenLocationOnMap={handleOpenMapLocation}
-          />
-        )}
-
-        {/* 7. Interactive OpenStreetMap & Leaflet Map */}
-        <MeshginMap
-          businesses={businesses}
-          attractions={ATTRACTIONS}
-          focusedLocation={focusedLocation}
-          onSelectBusiness={(biz) => setSelectedBusiness(biz)}
+        {/* Modals & Overlays */}
+        <BusinessDetailModal
+          business={selectedBusiness}
+          onClose={() => setSelectedBusiness(null)}
+          onOpenMapLocation={handleOpenMapLocation}
         />
-      </main>
 
-      {/* 8. Footer with City Emergency Numbers & Brand Heritage */}
-      <Footer
-        onOpenAbout={() => setIsAboutOpen(true)}
-        onOpenContact={() => setIsContactOpen(true)}
-        onOpenRegister={() => setIsRegisterOpen(true)}
-        onSelectCategory={handleSelectCategory}
-      />
+        <BusinessRegisterModal
+          isOpen={isRegisterOpen}
+          onClose={() => setIsRegisterOpen(false)}
+          categories={CATEGORIES}
+          onSubmitRegistration={handleSubmitRegistration}
+        />
 
-      {/* Modals & Overlays */}
-      <BusinessDetailModal
-        business={selectedBusiness}
-        onClose={() => setSelectedBusiness(null)}
-        onOpenMapLocation={handleOpenMapLocation}
-      />
+        <AdminPanel
+          isOpen={isAdminOpen}
+          onClose={() => setIsAdminOpen(false)}
+          businesses={businesses}
+          pendingBusinesses={pendingBusinesses}
+          categories={CATEGORIES}
+          attractions={ATTRACTIONS}
+          onApproveBusiness={handleApproveBusiness}
+          onRejectBusiness={handleRejectBusiness}
+          onDeleteBusiness={handleDeleteBusiness}
+          onToggleVerified={handleToggleVerified}
+          onToggleSampleData={handleToggleSampleData}
+          onUpdateCoordinates={handleUpdateCoordinates}
+        />
 
-      <BusinessRegisterModal
-        isOpen={isRegisterOpen}
-        onClose={() => setIsRegisterOpen(false)}
-        categories={CATEGORIES}
-        onSubmitRegistration={handleSubmitRegistration}
-      />
+        <AboutModal
+          isOpen={isAboutOpen}
+          onClose={() => setIsAboutOpen(false)}
+        />
 
-      <AdminPanel
-        isOpen={isAdminOpen}
-        onClose={() => setIsAdminOpen(false)}
-        businesses={businesses}
-        pendingBusinesses={pendingBusinesses}
-        categories={CATEGORIES}
-        attractions={ATTRACTIONS}
-        onApproveBusiness={handleApproveBusiness}
-        onRejectBusiness={handleRejectBusiness}
-        onDeleteBusiness={handleDeleteBusiness}
-        onToggleVerified={handleToggleVerified}
-        onToggleSampleData={handleToggleSampleData}
-        onUpdateCoordinates={handleUpdateCoordinates}
-      />
+        <ContactModal
+          isOpen={isContactOpen}
+          onClose={() => setIsContactOpen(false)}
+        />
 
-      <AboutModal
-        isOpen={isAboutOpen}
-        onClose={() => setIsAboutOpen(false)}
-      />
-
-      <ContactModal
-        isOpen={isContactOpen}
-        onClose={() => setIsContactOpen(false)}
-      />
-
-      <MobileBottomNav
-        activeSection={activeSection}
-        onNavigate={scrollToSection}
-        onOpenRegister={() => setIsRegisterOpen(true)}
-      />
-    </div>
+        <MobileBottomNav
+          activeSection={activeSection}
+          onNavigate={scrollToSection}
+          onOpenRegister={() => setIsRegisterOpen(true)}
+        />
+      </div>
+    </ThemeProvider>
   );
 }

@@ -81,11 +81,11 @@ export const BusinessRegisterModal: React.FC<BusinessRegisterModalProps> = ({
       reviewCount: 1,
       instagram: formData.instagram.trim() || undefined,
       website: formData.website.trim() || undefined,
-      lat: 38.3986 + (Math.random() - 0.5) * 0.02, // Centered in Meshginshahr
+      lat: 38.3986 + (Math.random() - 0.5) * 0.02,
       lng: 47.6744 + (Math.random() - 0.5) * 0.02,
       features: formData.featuresStr.split(/[,،]/).map(s => s.trim()).filter(Boolean),
       createdAt: new Date().toISOString(),
-      status: 'pending' // Queued for admin review per prompt specification!
+      status: 'pending'
     };
 
     onSubmitRegistration(newBusiness);
@@ -100,25 +100,25 @@ export const BusinessRegisterModal: React.FC<BusinessRegisterModalProps> = ({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-6 bg-black/60 backdrop-blur-xs overflow-y-auto animate-in fade-in duration-200">
       <div 
-        className="relative w-full max-w-2xl bg-white rounded-2xl sm:rounded-3xl shadow-2xl overflow-hidden border border-slate-200 text-right my-4 sm:my-8"
+        className="relative w-full max-w-2xl bg-white dark:bg-[#172640] rounded-2xl sm:rounded-3xl shadow-2xl overflow-hidden border border-slate-200 dark:border-[#293B56] text-right my-4 sm:my-8 transition-colors"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="bg-[#0A1F44] text-white p-4 sm:p-8 flex items-center justify-between">
+        <div className="bg-[#F5F7FC] dark:bg-[#111D32] text-[#10264B] dark:text-white p-4 sm:p-8 flex items-center justify-between border-b border-[#E5EAF2] dark:border-[#293B56]">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-[#FF8A00] flex items-center justify-center text-white">
+            <div className="w-10 h-10 rounded-xl bg-[#FF8A00] flex items-center justify-center text-white shadow-xs">
               <Building className="w-5 h-5" />
             </div>
             <div>
               <h2 className="text-xl font-black">ثبت رایگان کسب‌وکار در «مشگین با ما»</h2>
-              <p className="text-xs text-slate-300 mt-0.5">
+              <p className="text-xs text-slate-500 dark:text-slate-300 mt-0.5 font-medium">
                 مجموعه خود را به هزاران شهروند و گردشگر مشگین‌شهر معرفی کنید
               </p>
             </div>
           </div>
           <button
             onClick={handleResetAndClose}
-            className="p-2 rounded-full bg-white/10 text-white hover:bg-white/20 transition-colors"
+            className="p-2 rounded-full bg-slate-200/80 dark:bg-white/10 text-[#17243A] dark:text-white hover:bg-slate-300 dark:hover:bg-white/20 transition-colors"
           >
             <X className="w-5 h-5" />
           </button>
@@ -128,19 +128,19 @@ export const BusinessRegisterModal: React.FC<BusinessRegisterModalProps> = ({
         <div className="p-6 sm:p-8 max-h-[calc(85vh-10rem)] overflow-y-auto">
           {submittedSuccess ? (
             <div className="text-center py-10 space-y-4">
-              <div className="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-2xl flex items-center justify-center mx-auto shadow-xs">
+              <div className="w-16 h-16 bg-emerald-100 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400 rounded-2xl flex items-center justify-center mx-auto shadow-xs">
                 <CheckCircle className="w-10 h-10" />
               </div>
-              <h3 className="text-xl font-black text-slate-900">
+              <h3 className="text-xl font-black text-slate-900 dark:text-white">
                 درخواست ثبت با موفقیت دریافت شد!
               </h3>
-              <p className="text-sm text-slate-600 max-w-md mx-auto leading-relaxed">
+              <p className="text-sm text-slate-600 dark:text-slate-300 max-w-md mx-auto leading-relaxed">
                 اطلاعات کسب‌وکار شما با موفقیت در صف بررسی مدیران سایت ثبت شد. پس از صحت‌سنجی اطلاعات تماس و آدرس، صفحه اختصاصی مجموعه شما در پرتال مشگین با ما منتشر خواهد شد.
               </p>
               <div className="pt-4">
                 <button
                   onClick={handleResetAndClose}
-                  className="px-6 py-2.5 bg-[#0A1F44] text-white rounded-xl text-xs font-bold hover:bg-[#122b5e]"
+                  className="px-6 py-2.5 bg-[#0A1F44] dark:bg-[#294568] text-white rounded-xl text-xs font-bold hover:bg-[#122b5e]"
                 >
                   متوجه شدم، بازگشت به سایت
                 </button>
@@ -150,14 +150,14 @@ export const BusinessRegisterModal: React.FC<BusinessRegisterModalProps> = ({
             <form onSubmit={handleSubmit} className="space-y-6">
               
               {errorMessage && (
-                <div className="flex items-center gap-2 bg-red-50 text-red-700 text-xs p-3 rounded-xl border border-red-200">
+                <div className="flex items-center gap-2 bg-red-50 dark:bg-red-950/50 text-red-700 dark:text-red-200 text-xs p-3 rounded-xl border border-red-200 dark:border-red-800">
                   <AlertCircle className="w-4 h-4 shrink-0" />
                   <span>{errorMessage}</span>
                 </div>
               )}
 
               {/* Notice */}
-              <div className="bg-amber-50 border border-amber-200/80 p-3.5 rounded-2xl text-xs text-amber-900 flex items-start gap-2.5">
+              <div className="bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 p-3.5 rounded-2xl text-xs text-amber-900 dark:text-amber-200 flex items-start gap-2.5">
                 <Sparkles className="w-4 h-4 text-[#FF8A00] shrink-0 mt-0.5" />
                 <p className="leading-relaxed">
                   طبق ضوابط پرتال «مشگین با ما»، تمام اطلاعات ثبت‌شده پس از بررسی هویت و تأیید نهایی توسط مدیریت در سایت به نمایش درمی‌آیند.
@@ -167,7 +167,7 @@ export const BusinessRegisterModal: React.FC<BusinessRegisterModalProps> = ({
               {/* Grid 1: Basic Info */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
                     نام کامل کسب‌وکار / فروشگاه *
                   </label>
                   <div className="relative">
@@ -178,23 +178,23 @@ export const BusinessRegisterModal: React.FC<BusinessRegisterModalProps> = ({
                       value={formData.name}
                       onChange={handleChange}
                       placeholder="مثال: کبابی حاج بیوک سبلان"
-                      className="w-full text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-slate-900 focus:bg-white focus:outline-none focus:border-[#FF8A00]"
+                      className="w-full text-xs sm:text-sm bg-slate-50 dark:bg-[#20334F] border border-slate-200 dark:border-[#293B56] rounded-xl px-3 py-2.5 text-slate-900 dark:text-white focus:outline-none focus:border-[#FF8A00]"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
                     دسته‌بندی شغلی *
                   </label>
                   <select
                     name="categoryId"
                     value={formData.categoryId}
                     onChange={handleChange}
-                    className="w-full text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-slate-900 focus:bg-white focus:outline-none focus:border-[#FF8A00]"
+                    className="w-full text-xs sm:text-sm bg-slate-50 dark:bg-[#20334F] border border-slate-200 dark:border-[#293B56] rounded-xl px-3 py-2.5 text-slate-900 dark:text-white focus:outline-none focus:border-[#FF8A00]"
                   >
                     {categories.map((cat) => (
-                      <option key={cat.id} value={cat.id}>
+                      <option key={cat.id} value={cat.id} className="dark:bg-[#172640] dark:text-white">
                         {cat.name}
                       </option>
                     ))}
@@ -205,7 +205,7 @@ export const BusinessRegisterModal: React.FC<BusinessRegisterModalProps> = ({
               {/* Grid 2: Owner & Contacts */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
                     نام مدیر یا صاحب امتیاز
                   </label>
                   <input
@@ -214,12 +214,12 @@ export const BusinessRegisterModal: React.FC<BusinessRegisterModalProps> = ({
                     value={formData.managerName}
                     onChange={handleChange}
                     placeholder="نام و نام خانوادگی"
-                    className="w-full text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-slate-900 focus:bg-white focus:outline-none focus:border-[#FF8A00]"
+                    className="w-full text-xs sm:text-sm bg-slate-50 dark:bg-[#20334F] border border-slate-200 dark:border-[#293B56] rounded-xl px-3 py-2.5 text-slate-900 dark:text-white focus:outline-none focus:border-[#FF8A00]"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
                     شماره تماس اصلی (ثابت یا همراه) *
                   </label>
                   <input
@@ -229,12 +229,12 @@ export const BusinessRegisterModal: React.FC<BusinessRegisterModalProps> = ({
                     value={formData.phone}
                     onChange={handleChange}
                     placeholder="0453252... یا 0914..."
-                    className="w-full text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-slate-900 font-mono text-left focus:bg-white focus:outline-none focus:border-[#FF8A00]"
+                    className="w-full text-xs sm:text-sm bg-slate-50 dark:bg-[#20334F] border border-slate-200 dark:border-[#293B56] rounded-xl px-3 py-2.5 text-slate-900 dark:text-white font-mono text-left focus:outline-none focus:border-[#FF8A00]"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
                     شماره تماس همراه / رزرو
                   </label>
                   <input
@@ -243,7 +243,7 @@ export const BusinessRegisterModal: React.FC<BusinessRegisterModalProps> = ({
                     value={formData.secondaryPhone}
                     onChange={handleChange}
                     placeholder="0914..."
-                    className="w-full text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-slate-900 font-mono text-left focus:bg-white focus:outline-none focus:border-[#FF8A00]"
+                    className="w-full text-xs sm:text-sm bg-slate-50 dark:bg-[#20334F] border border-slate-200 dark:border-[#293B56] rounded-xl px-3 py-2.5 text-slate-900 dark:text-white font-mono text-left focus:outline-none focus:border-[#FF8A00]"
                   />
                 </div>
               </div>
@@ -251,7 +251,7 @@ export const BusinessRegisterModal: React.FC<BusinessRegisterModalProps> = ({
               {/* Grid 3: Location */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
                     محله یا محدوده در مشگین‌شهر
                   </label>
                   <input
@@ -260,12 +260,12 @@ export const BusinessRegisterModal: React.FC<BusinessRegisterModalProps> = ({
                     value={formData.neighborhood}
                     onChange={handleChange}
                     placeholder="مثال: میدان آزادی، خیابان خیام"
-                    className="w-full text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-slate-900 focus:bg-white focus:outline-none focus:border-[#FF8A00]"
+                    className="w-full text-xs sm:text-sm bg-slate-50 dark:bg-[#20334F] border border-slate-200 dark:border-[#293B56] rounded-xl px-3 py-2.5 text-slate-900 dark:text-white focus:outline-none focus:border-[#FF8A00]"
                   />
                 </div>
 
                 <div className="sm:col-span-2">
-                  <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
                     آدرس دقیق پستی *
                   </label>
                   <input
@@ -275,7 +275,7 @@ export const BusinessRegisterModal: React.FC<BusinessRegisterModalProps> = ({
                     value={formData.address}
                     onChange={handleChange}
                     placeholder="مشگین‌شهر، خیابان... پلاک..."
-                    className="w-full text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-slate-900 focus:bg-white focus:outline-none focus:border-[#FF8A00]"
+                    className="w-full text-xs sm:text-sm bg-slate-50 dark:bg-[#20334F] border border-slate-200 dark:border-[#293B56] rounded-xl px-3 py-2.5 text-slate-900 dark:text-white focus:outline-none focus:border-[#FF8A00]"
                   />
                 </div>
               </div>
@@ -283,7 +283,7 @@ export const BusinessRegisterModal: React.FC<BusinessRegisterModalProps> = ({
               {/* Grid 4: Working hours & Online channels */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
                     ساعات کاری روزانه
                   </label>
                   <input
@@ -292,12 +292,12 @@ export const BusinessRegisterModal: React.FC<BusinessRegisterModalProps> = ({
                     value={formData.workingHours}
                     onChange={handleChange}
                     placeholder="۰۹:۰۰ الی ۲۱:۰۰"
-                    className="w-full text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-slate-900 focus:bg-white focus:outline-none focus:border-[#FF8A00]"
+                    className="w-full text-xs sm:text-sm bg-slate-50 dark:bg-[#20334F] border border-slate-200 dark:border-[#293B56] rounded-xl px-3 py-2.5 text-slate-900 dark:text-white focus:outline-none focus:border-[#FF8A00]"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
                     آیدی صفحه اینستاگرام
                   </label>
                   <input
@@ -306,12 +306,12 @@ export const BusinessRegisterModal: React.FC<BusinessRegisterModalProps> = ({
                     value={formData.instagram}
                     onChange={handleChange}
                     placeholder="meshgin_business"
-                    className="w-full text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-slate-900 font-mono text-left focus:bg-white focus:outline-none focus:border-[#FF8A00]"
+                    className="w-full text-xs sm:text-sm bg-slate-50 dark:bg-[#20334F] border border-slate-200 dark:border-[#293B56] rounded-xl px-3 py-2.5 text-slate-900 dark:text-white font-mono text-left focus:outline-none focus:border-[#FF8A00]"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
                     لینک تصویر یا لوگو (URL)
                   </label>
                   <input
@@ -320,14 +320,14 @@ export const BusinessRegisterModal: React.FC<BusinessRegisterModalProps> = ({
                     value={formData.image}
                     onChange={handleChange}
                     placeholder="https://..."
-                    className="w-full text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-slate-900 font-mono text-left focus:bg-white focus:outline-none focus:border-[#FF8A00]"
+                    className="w-full text-xs sm:text-sm bg-slate-50 dark:bg-[#20334F] border border-slate-200 dark:border-[#293B56] rounded-xl px-3 py-2.5 text-slate-900 dark:text-white font-mono text-left focus:outline-none focus:border-[#FF8A00]"
                   />
                 </div>
               </div>
 
               {/* Description & Features */}
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
                   معرفی و شرح خدمات
                 </label>
                 <textarea
@@ -336,12 +336,12 @@ export const BusinessRegisterModal: React.FC<BusinessRegisterModalProps> = ({
                   value={formData.description}
                   onChange={handleChange}
                   placeholder="خدمات ویژه، تاریخچه یا ویژگی‌های برجسته مجموعه خود را بنویسید..."
-                  className="w-full text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl p-3 text-slate-900 focus:bg-white focus:outline-none focus:border-[#FF8A00]"
+                  className="w-full text-xs sm:text-sm bg-slate-50 dark:bg-[#20334F] border border-slate-200 dark:border-[#293B56] rounded-xl p-3 text-slate-900 dark:text-white focus:outline-none focus:border-[#FF8A00]"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
                   امکانات ویژه (با کاما یا ویرگول جدا کنید)
                 </label>
                 <input
@@ -350,16 +350,16 @@ export const BusinessRegisterModal: React.FC<BusinessRegisterModalProps> = ({
                   value={formData.featuresStr}
                   onChange={handleChange}
                   placeholder="اینترنت رایگان، پارکینگ، سالن VIP، پیک موتوری"
-                  className="w-full text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-slate-900 focus:bg-white focus:outline-none focus:border-[#FF8A00]"
+                  className="w-full text-xs sm:text-sm bg-slate-50 dark:bg-[#20334F] border border-slate-200 dark:border-[#293B56] rounded-xl px-3 py-2.5 text-slate-900 dark:text-white focus:outline-none focus:border-[#FF8A00]"
                 />
               </div>
 
               {/* Submit Buttons */}
-              <div className="pt-4 border-t border-slate-200 flex items-center justify-between">
+              <div className="pt-4 border-t border-slate-200 dark:border-[#293B56] flex items-center justify-between">
                 <button
                   type="button"
                   onClick={handleResetAndClose}
-                  className="px-5 py-2.5 text-xs font-bold text-slate-600 hover:text-slate-900"
+                  className="px-5 py-2.5 text-xs font-bold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
                 >
                   انصراف
                 </button>

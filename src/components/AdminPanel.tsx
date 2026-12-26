@@ -142,25 +142,25 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-6 bg-black/60 backdrop-blur-xs overflow-y-auto animate-in fade-in duration-200">
       <div 
-        className="relative w-full max-w-4xl bg-white rounded-2xl sm:rounded-3xl shadow-2xl overflow-hidden border border-slate-200 text-right my-4 sm:my-8"
+        className="relative w-full max-w-4xl bg-white dark:bg-[#172640] rounded-2xl sm:rounded-3xl shadow-2xl overflow-hidden border border-slate-200 dark:border-[#293B56] text-right my-4 sm:my-8 transition-colors"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Top Header */}
-        <div className="bg-[#0A1F44] text-white p-4 sm:p-6 flex items-center justify-between">
+        <div className="bg-[#F5F7FC] dark:bg-[#111D32] text-[#10264B] dark:text-white p-4 sm:p-6 flex items-center justify-between border-b border-[#E5EAF2] dark:border-[#293B56]">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-[#FF8A00] flex items-center justify-center text-white">
+            <div className="w-10 h-10 rounded-xl bg-[#FF8A00] flex items-center justify-center text-white shadow-xs">
               <ShieldCheck className="w-6 h-6" />
             </div>
             <div>
               <h2 className="text-xl font-black">پنل اختصاصی مدیریت «مشگین با ما»</h2>
-              <span className="text-xs text-slate-300">
+              <span className="text-xs text-slate-500 dark:text-slate-300">
                 سامانه نظارت بر دایرکتوری مشاغل، گردشگری و مدیریت مختصات جغرافیایی
               </span>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="p-2 rounded-full bg-white/10 text-white hover:bg-white/20 transition-colors"
+            className="p-2 rounded-full bg-slate-200/80 dark:bg-white/10 text-[#17243A] dark:text-white hover:bg-slate-300 dark:hover:bg-white/20 transition-colors"
           >
             <X className="w-5 h-5" />
           </button>
@@ -169,14 +169,14 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         {/* Auth Gate */}
         {!isAuthenticated ? (
           <div className="p-8 sm:p-12 max-w-md mx-auto text-center space-y-6">
-            <div className="w-14 h-14 bg-slate-100 text-[#0A1F44] rounded-2xl flex items-center justify-center mx-auto">
+            <div className="w-14 h-14 bg-slate-100 dark:bg-[#20334F] text-[#0A1F44] dark:text-[#FFAA35] rounded-2xl flex items-center justify-center mx-auto">
               <Lock className="w-6 h-6" />
             </div>
             <div>
-              <h3 className="text-lg font-bold text-slate-900 mb-1">
+              <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-1">
                 ورود به محدوده مدیران سامانه
               </h3>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-slate-500 dark:text-slate-400">
                 جهت نظارت بر درخواست‌های ثبت، ویرایش مختصات نقشه و مدیریت داده‌ها، رمز عبور را وارد کنید.
               </p>
             </div>
@@ -191,10 +191,10 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                     setAuthError(false);
                   }}
                   placeholder="رمز عبور مدیریت (رمز پیش‌فرض: admin)"
-                  className="w-full text-center text-sm bg-slate-50 border border-slate-300 rounded-xl px-4 py-3 text-slate-900 font-mono focus:outline-none focus:border-[#FF8A00]"
+                  className="w-full text-center text-sm bg-slate-50 dark:bg-[#20334F] border border-slate-300 dark:border-[#293B56] rounded-xl px-4 py-3 text-slate-900 dark:text-white font-mono focus:outline-none focus:border-[#FF8A00]"
                 />
                 {authError && (
-                  <p className="text-xs text-red-600 mt-1">رمز عبور نادرست است.</p>
+                  <p className="text-xs text-red-600 dark:text-red-400 mt-1">رمز عبور نادرست است.</p>
                 )}
               </div>
 
@@ -208,7 +208,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 <button
                   type="button"
                   onClick={handleDemoBypass}
-                  className="text-xs text-slate-500 hover:text-slate-800 underline py-1"
+                  className="text-xs text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white underline py-1"
                 >
                   ورود سریع آزمایشی (بدون رمز)
                 </button>
@@ -219,13 +219,13 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
           /* Authenticated Dashboard View */
           <div>
             {/* Tabs Bar */}
-            <div className="flex items-center gap-2 px-6 pt-4 border-b border-slate-200 bg-slate-50 overflow-x-auto text-xs font-bold">
+            <div className="flex items-center gap-2 px-6 pt-4 border-b border-slate-200 dark:border-[#293B56] bg-slate-50 dark:bg-[#111D32] overflow-x-auto text-xs font-bold">
               <button
                 onClick={() => setActiveTab('pending')}
                 className={`py-3 px-4 border-b-2 transition-colors flex items-center gap-2 whitespace-nowrap ${
                   activeTab === 'pending'
                     ? 'border-[#FF8A00] text-[#FF8A00]'
-                    : 'border-transparent text-slate-600 hover:text-slate-900'
+                    : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 <span>درخواست‌های ثبت جدید</span>
@@ -241,7 +241,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 className={`py-3 px-4 border-b-2 transition-colors flex items-center gap-2 whitespace-nowrap ${
                   activeTab === 'businesses'
                     ? 'border-[#FF8A00] text-[#FF8A00]'
-                    : 'border-transparent text-slate-600 hover:text-slate-900'
+                    : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 <span>مدیریت کسب‌وکارها</span>
@@ -253,7 +253,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 className={`py-3 px-4 border-b-2 transition-colors flex items-center gap-2 whitespace-nowrap ${
                   activeTab === 'locations'
                     ? 'border-[#FF8A00] text-[#FF8A00]'
-                    : 'border-transparent text-slate-600 hover:text-slate-900'
+                    : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 <MapPin className="w-4 h-4 text-[#FF8A00]" />
@@ -265,7 +265,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 className={`py-3 px-4 border-b-2 transition-colors flex items-center gap-2 whitespace-nowrap ${
                   activeTab === 'categories'
                     ? 'border-[#FF8A00] text-[#FF8A00]'
-                    : 'border-transparent text-slate-600 hover:text-slate-900'
+                    : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 <span>دسته‌بندی‌ها و گردشگری</span>
@@ -276,7 +276,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 className={`py-3 px-4 border-b-2 transition-colors flex items-center gap-2 whitespace-nowrap ${
                   activeTab === 'stats'
                     ? 'border-[#FF8A00] text-[#FF8A00]'
-                    : 'border-transparent text-slate-600 hover:text-slate-900'
+                    : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 <span>آمار پورتال</span>
@@ -290,29 +290,29 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               {activeTab === 'pending' && (
                 <div>
                   <div className="flex items-center justify-between mb-4">
-                    <h3 className="font-bold text-sm text-slate-900">
+                    <h3 className="font-bold text-sm text-slate-900 dark:text-white">
                       درخواست‌های در انتظار بررسی ({toPersianDigits(pendingBusinesses.length)} مورد)
                     </h3>
                   </div>
 
                   {pendingBusinesses.length === 0 ? (
-                    <div className="text-center py-12 bg-slate-50 rounded-2xl border border-dashed border-slate-300">
+                    <div className="text-center py-12 bg-slate-50 dark:bg-[#20334F] rounded-2xl border border-dashed border-slate-300 dark:border-[#293B56]">
                       <CheckCircle2 className="w-12 h-12 text-emerald-500 mx-auto mb-2" />
-                      <p className="text-xs text-slate-600 font-bold">هیچ درخواست ثبت جدیدی در صف انتظار نیست.</p>
+                      <p className="text-xs text-slate-600 dark:text-slate-300 font-bold">هیچ درخواست ثبت جدیدی در صف انتظار نیست.</p>
                     </div>
                   ) : (
                     <div className="space-y-3">
                       {pendingBusinesses.map((biz) => (
-                        <div key={biz.id} className="bg-slate-50 border border-slate-200 rounded-2xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                        <div key={biz.id} className="bg-slate-50 dark:bg-[#20334F] border border-slate-200 dark:border-[#293B56] rounded-2xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                           <div className="space-y-1">
                             <div className="flex items-center gap-2">
-                              <span className="font-bold text-sm text-slate-900">{biz.name}</span>
-                              <span className="text-[10px] bg-orange-100 text-[#FF8A00] px-2 py-0.5 rounded font-bold">
+                              <span className="font-bold text-sm text-slate-900 dark:text-white">{biz.name}</span>
+                              <span className="text-[10px] bg-orange-100 dark:bg-orange-950 text-[#FF8A00] px-2 py-0.5 rounded font-bold">
                                 {biz.categoryName}
                               </span>
                             </div>
-                            <p className="text-xs text-slate-600">آدرس: {biz.address}</p>
-                            <p className="text-xs text-slate-500 font-mono">تلفن: {biz.phone} · مدیر: {biz.managerName || 'نامشخص'}</p>
+                            <p className="text-xs text-slate-600 dark:text-slate-300">آدرس: {biz.address}</p>
+                            <p className="text-xs text-slate-500 dark:text-slate-400 font-mono">تلفن: {biz.phone} · مدیر: {biz.managerName || 'نامشخص'}</p>
                           </div>
                           <div className="flex items-center gap-2 shrink-0">
                             <button
@@ -341,36 +341,36 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               {activeTab === 'businesses' && (
                 <div className="space-y-4">
                   <div className="flex items-center justify-between">
-                    <h3 className="font-bold text-sm text-slate-900">
+                    <h3 className="font-bold text-sm text-slate-900 dark:text-white">
                       فهرست کسب‌وکارهای منتشرشده ({toPersianDigits(businesses.length)})
                     </h3>
                   </div>
 
                   <div className="space-y-2.5">
                     {businesses.map((biz) => (
-                      <div key={biz.id} className="bg-slate-50 border border-slate-200 rounded-xl p-3 flex items-center justify-between gap-3">
+                      <div key={biz.id} className="bg-slate-50 dark:bg-[#20334F] border border-slate-200 dark:border-[#293B56] rounded-xl p-3 flex items-center justify-between gap-3">
                         <div className="min-w-0">
                           <div className="flex items-center gap-2">
-                            <span className="font-bold text-xs sm:text-sm text-slate-900 truncate">{biz.name}</span>
+                            <span className="font-bold text-xs sm:text-sm text-slate-900 dark:text-white truncate">{biz.name}</span>
                             {biz.isVerified && (
-                              <span className="text-[10px] bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded font-bold">تأییدشده</span>
+                              <span className="text-[10px] bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 px-2 py-0.5 rounded font-bold">تأییدشده</span>
                             )}
                           </div>
-                          <span className="text-[11px] text-slate-500">{biz.categoryName} · {biz.neighborhood}</span>
+                          <span className="text-[11px] text-slate-500 dark:text-slate-400">{biz.categoryName} · {biz.neighborhood}</span>
                         </div>
 
                         <div className="flex items-center gap-2 shrink-0">
                           <button
                             onClick={() => onToggleVerified(biz.id)}
                             className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${
-                              biz.isVerified ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200' : 'bg-slate-200 text-slate-700 hover:bg-slate-300'
+                              biz.isVerified ? 'bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-200' : 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-300'
                             }`}
                           >
                             {biz.isVerified ? 'نشان تأیید: فعال' : 'تأیید رسمی'}
                           </button>
                           <button
                             onClick={() => onDeleteBusiness(biz.id)}
-                            className="p-1.5 rounded-lg bg-rose-100 text-rose-700 hover:bg-rose-200 transition-colors"
+                            className="p-1.5 rounded-lg bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300 hover:bg-rose-200 transition-colors"
                             title="حذف کسب‌وکار"
                           >
                             <Trash2 className="w-4 h-4" />
@@ -385,20 +385,20 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               {/* 3. Location Management Tab (New!) */}
               {activeTab === 'locations' && (
                 <div className="space-y-6">
-                  <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-3 border-b border-slate-200">
+                  <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-3 border-b border-slate-200 dark:border-[#293B56]">
                     <div>
-                      <h3 className="font-bold text-sm text-slate-900">
+                      <h3 className="font-bold text-sm text-slate-900 dark:text-white">
                         مدیریت دقیق مختصات جغرافیایی کسب‌وکارها روی نقشه
                       </h3>
-                      <p className="text-xs text-slate-500 mt-0.5">
+                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                         کسب‌وکار موردنظر را انتخاب کنید، سپس با کلیک یا کشیدن نشانگر روی نقشه، موقعیت دقیق آن را تنظیم و ذخیره کنید.
                       </p>
                     </div>
                   </div>
 
                   {locSavedSuccess && (
-                    <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 p-3 rounded-xl text-xs flex items-center gap-2">
-                      <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                    <div className="bg-emerald-50 dark:bg-emerald-950 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200 p-3 rounded-xl text-xs flex items-center gap-2">
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
                       <span>موقعیت مکانی جدید کسب‌وکار با موفقیت در دیتابیس ذخیره شد!</span>
                     </div>
                   )}
@@ -412,11 +412,11 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                           value={locSearchQuery}
                           onChange={(e) => setLocSearchQuery(e.target.value)}
                           placeholder="جست‌وجوی کسب‌وکار برای ویرایش موقعیت..."
-                          className="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-slate-900 focus:outline-none focus:border-[#FF8A00]"
+                          className="w-full text-xs bg-slate-50 dark:bg-[#20334F] border border-slate-200 dark:border-[#293B56] rounded-xl px-3.5 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-[#FF8A00]"
                         />
                       </div>
 
-                      <div className="max-h-80 overflow-y-auto space-y-1.5 border border-slate-200 rounded-xl p-2 bg-slate-50">
+                      <div className="max-h-80 overflow-y-auto space-y-1.5 border border-slate-200 dark:border-[#293B56] rounded-xl p-2 bg-slate-50 dark:bg-[#111D32]">
                         {filteredBusinessesForLoc.map(biz => {
                           const isSelected = selectedBizForLoc?.id === biz.id;
                           return (
@@ -426,12 +426,12 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                               onClick={() => setSelectedBizForLoc(biz)}
                               className={`w-full text-right p-2.5 rounded-lg transition-colors flex flex-col gap-0.5 ${
                                 isSelected
-                                  ? 'bg-[#0A1F44] text-white font-bold'
-                                  : 'bg-white hover:bg-slate-100 text-slate-800 border border-slate-100'
+                                  ? 'bg-[#0A1F44] dark:bg-[#294568] text-white font-bold'
+                                  : 'bg-white dark:bg-[#20334F] hover:bg-slate-100 dark:hover:bg-[#294568] text-slate-800 dark:text-slate-200 border border-slate-100 dark:border-[#293B56]'
                               }`}
                             >
                               <span className="text-xs truncate w-full">{biz.name}</span>
-                              <span className={`text-[10px] ${isSelected ? 'text-slate-300' : 'text-slate-500'}`}>
+                              <span className={`text-[10px] ${isSelected ? 'text-slate-300' : 'text-slate-500 dark:text-slate-400'}`}>
                                 {biz.categoryName} · {biz.neighborhood}
                               </span>
                             </button>
@@ -443,26 +443,26 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                     {/* Right: Map & Coordinates Editor */}
                     <div className="lg:col-span-2 space-y-4">
                       {selectedBizForLoc ? (
-                        <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-4">
+                        <div className="bg-slate-50 dark:bg-[#20334F] border border-slate-200 dark:border-[#293B56] rounded-2xl p-4 space-y-4">
                           <div className="flex items-center justify-between">
                             <div>
-                              <h4 className="font-bold text-sm text-slate-900">{selectedBizForLoc.name}</h4>
-                              <p className="text-xs text-slate-500">{selectedBizForLoc.address}</p>
+                              <h4 className="font-bold text-sm text-slate-900 dark:text-white">{selectedBizForLoc.name}</h4>
+                              <p className="text-xs text-slate-500 dark:text-slate-400">{selectedBizForLoc.address}</p>
                             </div>
-                            <span className="px-2.5 py-1 bg-amber-100 text-amber-800 rounded-md text-[10px] font-mono">
+                            <span className="px-2.5 py-1 bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 rounded-md text-[10px] font-mono">
                               {selectedBizForLoc.categoryName}
                             </span>
                           </div>
 
                           {/* Mini Map */}
-                          <div className="relative rounded-xl overflow-hidden border border-slate-300 h-64 w-full bg-slate-200">
+                          <div className="relative rounded-xl overflow-hidden border border-slate-300 dark:border-[#293B56] h-64 w-full bg-slate-200">
                             <div ref={miniMapRef} className="w-full h-full z-0" />
                           </div>
 
                           {/* Lat / Lng Inputs */}
                           <div className="grid grid-cols-2 gap-3">
                             <div>
-                              <label className="block text-[11px] font-bold text-slate-700 mb-1">عرض جغرافیایی (Latitude)</label>
+                              <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">عرض جغرافیایی (Latitude)</label>
                               <input
                                 type="number"
                                 step="0.000001"
@@ -475,11 +475,11 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                                     miniMapInstanceRef.current.setView([val, editLng]);
                                   }
                                 }}
-                                className="w-full font-mono text-xs bg-white border border-slate-200 rounded-xl px-3 py-2 text-slate-900 focus:outline-none focus:border-[#FF8A00]"
+                                className="w-full font-mono text-xs bg-white dark:bg-[#172640] border border-slate-200 dark:border-[#293B56] rounded-xl px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-[#FF8A00]"
                               />
                             </div>
                             <div>
-                              <label className="block text-[11px] font-bold text-slate-700 mb-1">طول جغرافیایی (Longitude)</label>
+                              <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">طول جغرافیایی (Longitude)</label>
                               <input
                                 type="number"
                                 step="0.000001"
@@ -492,7 +492,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                                     miniMapInstanceRef.current.setView([editLat, val]);
                                   }
                                 }}
-                                className="w-full font-mono text-xs bg-white border border-slate-200 rounded-xl px-3 py-2 text-slate-900 focus:outline-none focus:border-[#FF8A00]"
+                                className="w-full font-mono text-xs bg-white dark:bg-[#172640] border border-slate-200 dark:border-[#293B56] rounded-xl px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-[#FF8A00]"
                               />
                             </div>
                           </div>
@@ -509,7 +509,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                           </div>
                         </div>
                       ) : (
-                        <div className="p-8 text-center text-xs text-slate-500 bg-slate-50 rounded-2xl border border-slate-200">
+                        <div className="p-8 text-center text-xs text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-[#20334F] rounded-2xl border border-slate-200 dark:border-[#293B56]">
                           لطفاً یک کسب‌وکار را از فهرست سمت راست انتخاب کنید.
                         </div>
                       )}
@@ -521,11 +521,11 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               {/* Categories & Tourism Tab */}
               {activeTab === 'categories' && (
                 <div className="space-y-4">
-                  <h3 className="font-bold text-sm text-slate-900 mb-2">اطلاعات اصناف و جاذبه‌ها</h3>
+                  <h3 className="font-bold text-sm text-slate-900 dark:text-white mb-2">اطلاعات اصناف و جاذبه‌ها</h3>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     {categories.map(cat => (
-                      <div key={cat.id} className="p-3 bg-slate-50 rounded-xl border border-slate-200 flex items-center justify-between">
-                        <span className="font-bold text-xs text-slate-900">{cat.name}</span>
+                      <div key={cat.id} className="p-3 bg-slate-50 dark:bg-[#20334F] rounded-xl border border-slate-200 dark:border-[#293B56] flex items-center justify-between">
+                        <span className="font-bold text-xs text-slate-900 dark:text-white">{cat.name}</span>
                         <span className="text-xs text-[#FF8A00] font-mono font-bold">{toPersianDigits(cat.count)} کسب‌وکار</span>
                       </div>
                     ))}
@@ -536,25 +536,25 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               {/* Stats Tab */}
               {activeTab === 'stats' && (
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-center">
-                  <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200">
-                    <span className="text-2xl font-black text-[#0A1F44] font-mono">{toPersianDigits(businesses.length)}</span>
-                    <span className="block text-xs text-slate-500 mt-1">کسب‌وکار منتشرشده</span>
+                  <div className="p-4 bg-slate-50 dark:bg-[#20334F] rounded-2xl border border-slate-200 dark:border-[#293B56]">
+                    <span className="text-2xl font-black text-[#0A1F44] dark:text-white font-mono">{toPersianDigits(businesses.length)}</span>
+                    <span className="block text-xs text-slate-500 dark:text-slate-400 mt-1">کسب‌وکار منتشرشده</span>
                   </div>
-                  <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200">
+                  <div className="p-4 bg-slate-50 dark:bg-[#20334F] rounded-2xl border border-slate-200 dark:border-[#293B56]">
                     <span className="text-2xl font-black text-[#FF8A00] font-mono">{toPersianDigits(pendingBusinesses.length)}</span>
-                    <span className="block text-xs text-slate-500 mt-1">در صف بررسی</span>
+                    <span className="block text-xs text-slate-500 dark:text-slate-400 mt-1">در صف بررسی</span>
                   </div>
-                  <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200">
-                    <span className="text-2xl font-black text-emerald-600 font-mono">
+                  <div className="p-4 bg-slate-50 dark:bg-[#20334F] rounded-2xl border border-slate-200 dark:border-[#293B56]">
+                    <span className="text-2xl font-black text-emerald-600 dark:text-emerald-400 font-mono">
                       {toPersianDigits(businesses.filter(b => b.isVerified).length)}
                     </span>
-                    <span className="block text-xs text-slate-500 mt-1">تأییدشده رسمی</span>
+                    <span className="block text-xs text-slate-500 dark:text-slate-400 mt-1">تأییدشده رسمی</span>
                   </div>
-                  <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200">
-                    <span className="text-2xl font-black text-[#0A1F44] font-mono">
+                  <div className="p-4 bg-slate-50 dark:bg-[#20334F] rounded-2xl border border-slate-200 dark:border-[#293B56]">
+                    <span className="text-2xl font-black text-[#0A1F44] dark:text-white font-mono">
                       {toPersianDigits(attractions.length)}
                     </span>
-                    <span className="block text-xs text-slate-500 mt-1">جاذبه گردشگری</span>
+                    <span className="block text-xs text-slate-500 dark:text-slate-400 mt-1">جاذبه گردشگری</span>
                   </div>
                 </div>
               )}
@@ -562,13 +562,13 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             </div>
 
             {/* Footer */}
-            <div className="p-4 bg-slate-50 border-t border-slate-200 flex items-center justify-between">
-              <span className="text-xs text-slate-500">
+            <div className="p-4 bg-slate-50 dark:bg-[#111D32] border-t border-slate-200 dark:border-[#293B56] flex items-center justify-between">
+              <span className="text-xs text-slate-500 dark:text-slate-400">
                 سیستم مدیریت داده‌های شهری مشگین‌شهر
               </span>
               <button
                 onClick={onClose}
-                className="px-4 py-2 bg-slate-200 text-slate-800 rounded-xl text-xs font-bold hover:bg-slate-300"
+                className="px-4 py-2 bg-slate-200 dark:bg-[#20334F] text-slate-800 dark:text-slate-200 rounded-xl text-xs font-bold hover:bg-slate-300 dark:hover:bg-[#294568]"
               >
                 بستن پنل
               </button>
