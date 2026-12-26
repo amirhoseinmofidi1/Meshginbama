@@ -1,0 +1,110 @@
+import React from 'react';
+import { 
+  UtensilsCrossed, Coffee, Hotel, ShoppingBag, Shirt, Store, 
+  Building2, Car, Stethoscope, Pill, Scissors, Hammer, Wrench, 
+  GraduationCap, Laptop, Scale, Calculator, Sparkles, Truck, Briefcase, 
+  Layers
+} from 'lucide-react';
+import { Category } from '../types';
+
+interface CategoryGridProps {
+  categories: Category[];
+  selectedCategory: string;
+  onSelectCategory: (slug: string) => void;
+}
+
+export const CategoryGrid: React.FC<CategoryGridProps> = ({
+  categories,
+  selectedCategory,
+  onSelectCategory,
+}) => {
+  const getIcon = (iconName: string) => {
+    const props = { className: "w-6 h-6 transition-transform group-hover:scale-110" };
+    switch (iconName) {
+      case 'UtensilsCrossed': return <UtensilsCrossed {...props} />;
+      case 'Coffee': return <Coffee {...props} />;
+      case 'Hotel': return <Hotel {...props} />;
+      case 'ShoppingBag': return <ShoppingBag {...props} />;
+      case 'Shirt': return <Shirt {...props} />;
+      case 'Store': return <Store {...props} />;
+      case 'Building2': return <Building2 {...props} />;
+      case 'Car': return <Car {...props} />;
+      case 'Stethoscope': return <Stethoscope {...props} />;
+      case 'Pill': return <Pill {...props} />;
+      case 'Scissors': return <Scissors {...props} />;
+      case 'Hammer': return <Hammer {...props} />;
+      case 'Wrench': return <Wrench {...props} />;
+      case 'GraduationCap': return <GraduationCap {...props} />;
+      case 'Laptop': return <Laptop {...props} />;
+      case 'Scale': return <Scale {...props} />;
+      case 'Calculator': return <Calculator {...props} />;
+      case 'Sparkles': return <Sparkles {...props} />;
+      case 'Truck': return <Truck {...props} />;
+      default: return <Briefcase {...props} />;
+    }
+  };
+
+  return (
+    <section id="categories" className="py-14 bg-[#F5F7FA]">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        
+        {/* Section Header */}
+        <div className="flex flex-col md:flex-row md:items-end justify-between mb-8 pb-4 border-b border-slate-200 gap-4">
+          <div>
+            <div className="flex items-center gap-2 text-xs font-bold text-[#FF8A00] mb-1.5">
+              <Layers className="w-4 h-4" />
+              <span>دسته‌بندی‌های مشاغل و اصناف مشگین‌شهر</span>
+            </div>
+            <h2 className="text-2xl sm:text-3xl font-black text-[#0A1F44] tracking-tight">
+              در چه زمینه‌ای دنبال خدمت می‌گردید؟
+            </h2>
+          </div>
+          <p className="text-xs sm:text-sm text-slate-500 max-w-md">
+            دسترسی سریع به ۲۰ گروه شغلی و صنفی فعال در مشگین‌شهر با اطلاعات تماس، آدرس و موقعیت مکانی دقیق.
+          </p>
+        </div>
+
+        {/* 20 Categories Grid */}
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3.5 sm:gap-4">
+          {categories.map((cat) => {
+            const isSelected = selectedCategory === cat.slug;
+            return (
+              <button
+                key={cat.id}
+                onClick={() => onSelectCategory(isSelected ? 'all' : cat.slug)}
+                className={`group flex flex-col items-center text-center p-4 rounded-2xl transition-all duration-200 border text-right ${
+                  isSelected
+                    ? 'bg-[#0A1F44] text-white border-[#0A1F44] shadow-lg shadow-[#0A1F44]/20 scale-[1.02]'
+                    : 'bg-white hover:bg-slate-50 text-[#172B4D] border-slate-200 hover:border-[#FF8A00]/40 shadow-xs'
+                }`}
+              >
+                <div
+                  className={`w-12 h-12 rounded-xl flex items-center justify-center mb-3 transition-colors ${
+                    isSelected
+                      ? 'bg-[#FF8A00] text-white shadow-md shadow-[#FF8A00]/30'
+                      : 'bg-slate-100 text-[#0A1F44] group-hover:bg-[#FF8A00]/10 group-hover:text-[#FF8A00]'
+                  }`}
+                >
+                  {getIcon(cat.iconName)}
+                </div>
+
+                <span className="font-bold text-sm leading-snug mb-1 text-center w-full">
+                  {cat.name}
+                </span>
+
+                <span
+                  className={`text-[11px] font-mono tabular-nums ${
+                    isSelected ? 'text-slate-300' : 'text-slate-500'
+                  }`}
+                >
+                  {cat.count} کسب‌وکار
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+      </div>
+    </section>
+  );
+};

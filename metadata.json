@@ -1,0 +1,6 @@
+{
+  "name": "مشگین با ما | پورتال جامع کسب‌وکارها و گردشگری مشگین‌شهر",
+  "description": "پورتال جامع مشگین با ما؛ مرجع معتبر معرفی کسب‌وکارها، جاذبه‌های گردشگری، اوقات شرعی و اطلاعات شهری مشگین‌شهر.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

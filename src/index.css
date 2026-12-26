@@ -1,0 +1,67 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --brand-navy: #0A1F44;
+    --brand-orange: #FF8A00;
+    --brand-orange-hover: #E67A00;
+    --brand-bg: #F5F7FA;
+    --brand-text: #172B4D;
+    --brand-muted: #5E6C84;
+    --brand-border: #E2E8F0;
+  }
+
+  body {
+    font-family: "IRANSans", "Vazirmatn", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background-color: var(--brand-bg);
+    color: var(--brand-text);
+    direction: rtl;
+    text-align: right;
+  }
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #f1f5f9;
+}
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+/* Leaflet RTL & custom popup overrides */
+.leaflet-popup-content-wrapper {
+  direction: rtl;
+  text-align: right;
+  font-family: inherit;
+  border-radius: 14px;
+  box-shadow: 0 10px 25px -5px rgba(10, 31, 68, 0.15);
+  border: 1px solid rgba(226, 232, 240, 0.8);
+  padding: 4px;
+}
+
+.leaflet-popup-tip {
+  background: white;
+}
+
+/* Glassmorphism helpers */
+.glass-panel {
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.6);
+}
+
+.glass-navy {
+  background: rgba(10, 31, 68, 0.92);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
