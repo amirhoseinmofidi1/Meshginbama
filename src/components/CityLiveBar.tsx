@@ -34,7 +34,7 @@ export const CityLiveBar: React.FC = () => {
     loadWeather();
     const weatherInterval = setInterval(loadWeather, 15 * 60 * 1000); // 15 mins
 
-    // Clock and prayers ticker
+    // Live Clock and Prayers calculation
     const timer = setInterval(() => {
       const now = new Date();
       setPersianDate(getPersianDate(now));
@@ -57,100 +57,123 @@ export const CityLiveBar: React.FC = () => {
   }, []);
 
   const getWeatherIcon = (iconName: string) => {
+    const props = { className: "w-4 h-4 sm:w-5 sm:h-5 shrink-0" };
     switch (iconName) {
-      case 'Sun': return <Sun className="w-5 h-5 text-amber-500" />;
-      case 'SunMedium': return <SunMedium className="w-5 h-5 text-amber-500" />;
-      case 'CloudSun': return <CloudSun className="w-5 h-5 text-amber-400" />;
-      case 'Cloud': return <Cloud className="w-5 h-5 text-slate-400" />;
-      case 'CloudRain': return <CloudRain className="w-5 h-5 text-sky-400" />;
+      case 'Sun': return <Sun {...props} className="w-4 h-4 sm:w-5 sm:h-5 text-amber-500 shrink-0" />;
+      case 'SunMedium': return <SunMedium {...props} className="w-4 h-4 sm:w-5 sm:h-5 text-amber-500 shrink-0" />;
+      case 'CloudSun': return <CloudSun {...props} className="w-4 h-4 sm:w-5 sm:h-5 text-amber-500 shrink-0" />;
+      case 'Cloud': return <Cloud {...props} className="w-4 h-4 sm:w-5 sm:h-5 text-slate-400 shrink-0" />;
+      case 'CloudRain': return <CloudRain {...props} className="w-4 h-4 sm:w-5 sm:h-5 text-sky-400 shrink-0" />;
       case 'CloudSnow':
-      case 'Snowflake': return <Snowflake className="w-5 h-5 text-sky-200" />;
-      default: return <Sun className="w-5 h-5 text-amber-500" />;
+      case 'Snowflake': return <Snowflake {...props} className="w-4 h-4 sm:w-5 sm:h-5 text-sky-300 shrink-0" />;
+      default: return <Sun {...props} className="w-4 h-4 sm:w-5 sm:h-5 text-amber-500 shrink-0" />;
     }
   };
 
   return (
-    <section className="bg-white border-b border-slate-200 shadow-xs">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 divide-y md:divide-y-0 md:divide-x md:divide-x-reverse divide-slate-100 text-sm">
+    <section className="w-full max-w-full bg-[#F5F7FA] border-b border-slate-200/80 py-2 sm:py-2.5">
+      <div className="w-full max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
+        
+        {/* 3 Low-Height Clean Cards */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-3 w-full">
           
-          {/* 1. Date & Time Bar */}
-          <div className="flex items-center justify-between md:justify-start gap-4">
-            <div className="flex items-center gap-2.5 text-slate-700">
-              <Calendar className="w-4 h-4 text-[#FF8A00] shrink-0" />
-              <div className="flex flex-col">
-                <span className="font-semibold text-slate-900 leading-tight">
+          {/* Card 1: Live Persian Date & Exact Time */}
+          <div className="bg-white rounded-xl border border-slate-200 p-2.5 sm:p-3 flex items-center justify-between shadow-2xs min-w-0">
+            <div className="flex items-center gap-2 min-w-0">
+              <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-orange-50 text-[#FF8A00] flex items-center justify-center shrink-0">
+                <Calendar className="w-4 h-4" />
+              </div>
+              <div className="flex flex-col min-w-0">
+                <span className="text-xs sm:text-sm font-bold text-slate-900 truncate">
                   {persianDate.fullShamsi}
                 </span>
-                <span className="text-[11px] text-slate-500">
+                <span className="text-[10px] sm:text-[11px] text-slate-500 truncate">
                   {persianDate.occasion || `برابر با ${persianDate.gregorianDate}`}
                 </span>
               </div>
             </div>
+
             {currentTimeStr && (
-              <div className="mr-auto font-mono text-xs font-bold text-slate-700 bg-slate-50 border border-slate-200 px-2 py-1 rounded-md tabular-nums">
+              <div className="font-mono text-xs font-bold text-slate-800 bg-slate-50 border border-slate-200 px-2 py-1 rounded-md tabular-nums shrink-0 ml-1">
                 {currentTimeStr}
               </div>
             )}
           </div>
 
-          {/* 2. Real-Time Meshginshahr Weather */}
-          <div className="flex items-center justify-between md:justify-center gap-3 pt-2 md:pt-0 px-0 md:px-4">
-            {loadingWeather ? (
-              <div className="flex items-center gap-2 text-slate-500 text-xs">
-                <RefreshCw className="w-3.5 h-3.5 animate-spin text-[#FF8A00]" />
-                <span>دریافت آب‌وهوای مشگین‌شهر...</span>
+          {/* Card 2: Real-Time Meshginshahr Weather */}
+          <div className="bg-white rounded-xl border border-slate-200 p-2.5 sm:p-3 flex items-center justify-between shadow-2xs min-w-0">
+            <div className="flex items-center gap-2 min-w-0">
+              <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-sky-50 text-sky-600 flex items-center justify-center shrink-0">
+                {weather ? getWeatherIcon(weather.conditionIcon) : <Sun className="w-4 h-4 text-amber-500" />}
               </div>
-            ) : weather ? (
-              <div className="flex items-center gap-3">
-                <div className="flex items-center gap-1.5">
-                  {getWeatherIcon(weather.conditionIcon)}
-                  <span className="font-black text-base text-slate-900 tabular-nums">
-                    {toPersianDigits(weather.temp)}°C
-                  </span>
+              
+              {loadingWeather ? (
+                <div className="flex items-center gap-1.5 text-xs text-slate-500">
+                  <RefreshCw className="w-3 h-3 animate-spin text-[#FF8A00]" />
+                  <span>دریافت آب‌وهوا...</span>
                 </div>
-                <div className="flex flex-col">
-                  <span className="font-medium text-slate-800 text-xs leading-tight">
-                    {weather.conditionText}
-                  </span>
-                  <div className="flex items-center gap-2 text-[11px] text-slate-500">
+              ) : weather ? (
+                <div className="flex flex-col min-w-0">
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <span className="font-black text-xs sm:text-sm text-slate-900 tabular-nums shrink-0">
+                      {toPersianDigits(weather.temp)}°C
+                    </span>
+                    <span className="text-xs text-slate-700 truncate font-medium">
+                      {weather.conditionText}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2 text-[10px] sm:text-[11px] text-slate-500">
                     <span className="flex items-center gap-0.5">
-                      <Droplets className="w-3 h-3 text-sky-500" />
-                      {toPersianDigits(weather.humidity)}٪
+                      <Droplets className="w-2.5 h-2.5 text-sky-500" />
+                      {toPersianDigits(weather.humidity)}٪ رطوبت
                     </span>
                     <span aria-hidden="true">·</span>
                     <span className="flex items-center gap-0.5">
-                      <Wind className="w-3 h-3 text-slate-400" />
+                      <Wind className="w-2.5 h-2.5 text-slate-400" />
                       {toPersianDigits(weather.windSpeed)} km/h
                     </span>
                   </div>
                 </div>
-              </div>
-            ) : (
-              <span className="text-xs text-slate-400">اطلاعات هواشناسی موقتاً در دسترس نیست</span>
-            )}
+              ) : (
+                <span className="text-[11px] text-slate-400">اطلاعات در دسترس نیست</span>
+              )}
+            </div>
+
+            <span className="text-[10px] text-slate-500 font-medium shrink-0 bg-slate-50 px-1.5 py-0.5 rounded border border-slate-100 hidden xs:inline">
+              مشگین‌شهر
+            </span>
           </div>
 
-          {/* 3. Prayer Times & Next Prayer Indicator */}
-          <div className="flex items-center justify-between md:justify-end gap-3 pt-2 md:pt-0 pr-0 md:pr-4">
-            <div className="flex items-center gap-2">
-              <Clock className="w-4 h-4 text-[#FF8A00] shrink-0" />
-              <div className="flex flex-col">
-                <div className="flex items-center gap-1.5 text-xs text-slate-700">
-                  <span className="font-medium">اذان ظهر:</span>
-                  <span className="font-bold text-slate-900 font-mono">{prayerTimes.dhuhr}</span>
-                  <span aria-hidden="true" className="text-slate-300">·</span>
-                  <span className="font-medium">مغرب:</span>
-                  <span className="font-bold text-slate-900 font-mono">{prayerTimes.maghrib}</span>
+          {/* Card 3: Accurate Meshginshahr Prayer Times */}
+          <div className="bg-white rounded-xl border border-slate-200 p-2.5 sm:p-3 flex items-center justify-between shadow-2xs min-w-0">
+            <div className="flex items-center gap-2 min-w-0">
+              <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-amber-50 text-[#FF8A00] flex items-center justify-center shrink-0">
+                <Clock className="w-4 h-4" />
+              </div>
+              <div className="flex flex-col min-w-0">
+                <div className="flex items-center gap-2 text-xs text-slate-800">
+                  <span className="font-bold text-slate-900 truncate">
+                    {prayerTimes.nextPrayerName}
+                  </span>
+                  <span className="text-[11px] text-[#FF8A00] font-medium truncate">
+                    تا {prayerTimes.timeRemainingToNext}
+                  </span>
                 </div>
-                <span className="text-[11px] text-[#0A1F44] font-medium">
-                  {prayerTimes.nextPrayerName} تا {prayerTimes.timeRemainingToNext} دیگر
-                </span>
+                <div className="flex items-center gap-1.5 text-[10px] text-slate-500 font-mono">
+                  <span>ظهر: {prayerTimes.dhuhr}</span>
+                  <span aria-hidden="true">·</span>
+                  <span>مغرب: {prayerTimes.maghrib}</span>
+                </div>
               </div>
             </div>
+
+            <span className="text-[10px] text-slate-500 font-medium shrink-0 bg-slate-50 px-1.5 py-0.5 rounded border border-slate-100">
+              اوقات شرعی
+            </span>
           </div>
 
         </div>
+
       </div>
     </section>
   );

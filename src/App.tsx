@@ -137,7 +137,7 @@ export default function App() {
   const searchedBusinesses = searchBusinesses(businesses, searchQuery, selectedCategorySlug);
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F5F7FA] text-[#172B4D] selection:bg-[#FF8A00]/20 selection:text-[#0A1F44]">
+    <div className="min-h-screen w-full max-w-full flex flex-col bg-[#F5F7FA] text-[#172B4D] selection:bg-[#FF8A00]/20 selection:text-[#0A1F44] overflow-x-hidden">
       {/* 1. Header (Sticky Top Bar Contract) */}
       <Header
         activeSection={activeSection}
@@ -152,7 +152,7 @@ export default function App() {
       {/* 2. Real-Time City Live Bar (Weather, Shamsi Calendar, Prayer Times) */}
       <CityLiveBar />
 
-      <main className="flex-1">
+      <main className="flex-1 w-full max-w-full overflow-x-hidden">
         {/* 3. Hero Section with Real Intelligent Search Engine */}
         <Hero
           categories={CATEGORIES}

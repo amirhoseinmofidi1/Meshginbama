@@ -14,14 +14,14 @@ export const TourismShowcase: React.FC<TourismShowcaseProps> = ({
   const [selectedAttraction, setSelectedAttraction] = useState<Attraction | null>(null);
 
   return (
-    <section id="tourism" className="py-16 bg-[#F5F7FA]">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <section id="tourism" className="py-10 sm:py-16 bg-[#F5F7FA] w-full max-w-full">
+      <div className="w-full max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8">
         
         {/* Section Header */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between mb-10 pb-4 border-b border-slate-200 gap-4">
+        <div className="flex flex-col md:flex-row md:items-end justify-between mb-6 sm:mb-10 pb-3 sm:pb-4 border-b border-slate-200 gap-2 sm:gap-4">
           <div>
-            <div className="flex items-center gap-2 text-xs font-bold text-[#FF8A00] mb-1.5">
-              <Mountain className="w-4 h-4" />
+            <div className="flex items-center gap-1.5 text-[11px] sm:text-xs font-bold text-[#FF8A00] mb-1">
+              <Mountain className="w-3.5 h-3.5" />
               <span>شکوه طبیعت، تاریخ کهن و آبدرمانی‌های طبیعی</span>
             </div>
             <h2 className="text-2xl sm:text-3xl font-black text-[#0A1F44] tracking-tight">

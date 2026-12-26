@@ -25,8 +25,6 @@ export const MeshginMap: React.FC<MeshginMapProps> = ({
   // Custom marker icons using Leaflet DivIcon
   const createCustomIcon = (type: 'business' | 'attraction', label: string) => {
     const isAttraction = type === 'attraction';
-    const bgClass = isAttraction ? 'bg-[#FF8A00]' : 'bg-[#0A1F44]';
-    const borderClass = isAttraction ? 'border-amber-200' : 'border-slate-300';
 
     return L.divIcon({
       className: 'custom-leaflet-marker',
@@ -52,10 +50,9 @@ export const MeshginMap: React.FC<MeshginMapProps> = ({
         center: [38.3986, 47.6744], // Meshginshahr Center
         zoom: 13,
         zoomControl: true,
-        scrollWheelZoom: false, // Prevent accidental scrolling
+        scrollWheelZoom: false,
       });
 
-      // OpenStreetMap Tiles (Fast, high-detail cartography)
       L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
         maxZoom: 19,
@@ -67,7 +64,6 @@ export const MeshginMap: React.FC<MeshginMapProps> = ({
     }
 
     return () => {
-      // Map cleanup if component unmounts
       if (mapInstanceRef.current) {
         mapInstanceRef.current.remove();
         mapInstanceRef.current = null;
@@ -91,11 +87,11 @@ export const MeshginMap: React.FC<MeshginMapProps> = ({
         });
 
         const popupContent = `
-          <div style="text-align: right; direction: rtl; min-width: 220px; font-family: inherit;">
-            <img src="${attr.image}" style="width: 100%; height: 110px; object-fit: cover; border-radius: 8px; margin-bottom: 8px;" />
-            <h4 style="margin: 0 0 4px; font-weight: bold; font-size: 13px; color: #0A1F44;">${attr.name}</h4>
-            <p style="margin: 0 0 8px; font-size: 11px; color: #5E6C84; line-height: 1.4;">${attr.address}</p>
-            <a href="https://www.google.com/maps/dir/?api=1&destination=${attr.lat},${attr.lng}" target="_blank" rel="noopener noreferrer" style="display: block; text-align: center; background: #FF8A00; color: white; padding: 6px 10px; border-radius: 8px; text-decoration: none; font-size: 11px; font-weight: bold;">
+          <div style="text-align: right; direction: rtl; min-width: 200px; font-family: inherit;">
+            <img src="${attr.image}" style="width: 100%; height: 100px; object-fit: cover; border-radius: 8px; margin-bottom: 6px;" />
+            <h4 style="margin: 0 0 4px; font-weight: bold; font-size: 12px; color: #0A1F44;">${attr.name}</h4>
+            <p style="margin: 0 0 6px; font-size: 10px; color: #5E6C84; line-height: 1.4;">${attr.address}</p>
+            <a href="https://www.google.com/maps/dir/?api=1&destination=${attr.lat},${attr.lng}" target="_blank" rel="noopener noreferrer" style="display: block; text-align: center; background: #FF8A00; color: white; padding: 5px 8px; border-radius: 6px; text-decoration: none; font-size: 11px; font-weight: bold;">
               مسیریابی در نقشه &larr;
             </a>
           </div>
@@ -110,19 +106,19 @@ export const MeshginMap: React.FC<MeshginMapProps> = ({
     if (activeFilter === 'all' || activeFilter === 'businesses') {
       businesses.forEach((biz) => {
         const marker = L.marker([biz.lat, biz.lng], {
-          icon: createCustomIcon('business', biz.name.length > 18 ? biz.name.substring(0, 16) + '...' : biz.name)
+          icon: createCustomIcon('business', biz.name.length > 16 ? biz.name.substring(0, 14) + '...' : biz.name)
         });
 
         const popupContent = `
-          <div style="text-align: right; direction: rtl; min-width: 210px; font-family: inherit;">
-            <h4 style="margin: 0 0 4px; font-weight: bold; font-size: 13px; color: #0A1F44;">${biz.name}</h4>
-            <p style="margin: 0 0 4px; font-size: 11px; color: #FF8A00; font-weight: bold;">${biz.categoryName}</p>
-            <p style="margin: 0 0 8px; font-size: 11px; color: #5E6C84;">${biz.address}</p>
+          <div style="text-align: right; direction: rtl; min-width: 190px; font-family: inherit;">
+            <h4 style="margin: 0 0 4px; font-weight: bold; font-size: 12px; color: #0A1F44;">${biz.name}</h4>
+            <p style="margin: 0 0 2px; font-size: 10px; color: #FF8A00; font-weight: bold;">${biz.categoryName}</p>
+            <p style="margin: 0 0 6px; font-size: 10px; color: #5E6C84;">${biz.address}</p>
             <div style="display: flex; gap: 4px;">
-              <a href="tel:${biz.phone}" style="flex: 1; text-align: center; background: #0A1F44; color: white; padding: 6px 4px; border-radius: 8px; text-decoration: none; font-size: 11px; font-weight: bold;">
+              <a href="tel:${biz.phone}" style="flex: 1; text-align: center; background: #0A1F44; color: white; padding: 5px 4px; border-radius: 6px; text-decoration: none; font-size: 10px; font-weight: bold;">
                 تماس
               </a>
-              <a href="https://www.google.com/maps/dir/?api=1&destination=${biz.lat},${biz.lng}" target="_blank" rel="noopener noreferrer" style="flex: 1; text-align: center; background: #FF8A00; color: white; padding: 6px 4px; border-radius: 8px; text-decoration: none; font-size: 11px; font-weight: bold;">
+              <a href="https://www.google.com/maps/dir/?api=1&destination=${biz.lat},${biz.lng}" target="_blank" rel="noopener noreferrer" style="flex: 1; text-align: center; background: #FF8A00; color: white; padding: 5px 4px; border-radius: 6px; text-decoration: none; font-size: 10px; font-weight: bold;">
                 مسیریابی
               </a>
             </div>
@@ -146,28 +142,28 @@ export const MeshginMap: React.FC<MeshginMapProps> = ({
   }, [focusedLocation]);
 
   return (
-    <section id="map" className="py-14 bg-white border-t border-slate-200">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <section id="map" className="py-10 sm:py-14 bg-white border-t border-slate-200 w-full max-w-full">
+      <div className="w-full max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8">
         
         {/* Section Header */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between mb-8 pb-4 border-b border-slate-200 gap-4">
+        <div className="flex flex-col md:flex-row md:items-end justify-between mb-6 sm:mb-8 pb-3 sm:pb-4 border-b border-slate-200 gap-3">
           <div>
-            <div className="flex items-center gap-2 text-xs font-bold text-[#FF8A00] mb-1.5">
-              <Compass className="w-4 h-4" />
+            <div className="flex items-center gap-1.5 text-[11px] sm:text-xs font-bold text-[#FF8A00] mb-1">
+              <Compass className="w-3.5 h-3.5" />
               <span>نقشه زنده و تعاملی شهرستان مشگین‌شهر</span>
             </div>
-            <h2 className="text-2xl sm:text-3xl font-black text-[#0A1F44] tracking-tight">
+            <h2 className="text-xl sm:text-2xl md:text-3xl font-black text-[#0A1F44] tracking-tight">
               کاوش مکانی مراکز تفریحی و تجاری شهر
             </h2>
           </div>
 
-          {/* Interactive Map Filter Selector */}
-          <div className="flex items-center gap-2 p-1 bg-slate-100 rounded-xl border border-slate-200 text-xs font-medium">
+          {/* Interactive Responsive Map Filter Selector */}
+          <div className="w-full sm:w-auto grid grid-cols-3 sm:flex items-center gap-1 p-1 bg-slate-100 rounded-xl border border-slate-200 text-[11px] sm:text-xs font-medium">
             <button
               onClick={() => setActiveFilter('all')}
-              className={`px-3 py-1.5 rounded-lg transition-colors ${
+              className={`py-1.5 px-2 sm:px-3 rounded-lg text-center transition-colors truncate ${
                 activeFilter === 'all'
-                  ? 'bg-white text-[#0A1F44] shadow-xs font-bold'
+                  ? 'bg-white text-[#0A1F44] shadow-2xs font-bold'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
@@ -175,41 +171,39 @@ export const MeshginMap: React.FC<MeshginMapProps> = ({
             </button>
             <button
               onClick={() => setActiveFilter('attractions')}
-              className={`px-3 py-1.5 rounded-lg transition-colors flex items-center gap-1 ${
+              className={`py-1.5 px-2 sm:px-3 rounded-lg text-center transition-colors truncate ${
                 activeFilter === 'attractions'
-                  ? 'bg-[#FF8A00] text-white shadow-xs font-bold'
+                  ? 'bg-[#FF8A00] text-white shadow-2xs font-bold'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              <span className="w-2 h-2 rounded-full bg-white inline-block" />
-              <span>جاذبه‌های گردشگری</span>
+              گردشگری
             </button>
             <button
               onClick={() => setActiveFilter('businesses')}
-              className={`px-3 py-1.5 rounded-lg transition-colors flex items-center gap-1 ${
+              className={`py-1.5 px-2 sm:px-3 rounded-lg text-center transition-colors truncate ${
                 activeFilter === 'businesses'
-                  ? 'bg-[#0A1F44] text-white shadow-xs font-bold'
+                  ? 'bg-[#0A1F44] text-white shadow-2xs font-bold'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              <span className="w-2 h-2 rounded-full bg-[#FF8A00] inline-block" />
-              <span>کسب‌وکارها</span>
+              کسب‌وکارها
             </button>
           </div>
         </div>
 
         {/* Map Viewport Container */}
-        <div className="relative rounded-3xl overflow-hidden shadow-lg border border-slate-300 h-[500px] w-full bg-slate-100">
+        <div className="relative rounded-2xl sm:rounded-3xl overflow-hidden shadow-md border border-slate-300 h-[320px] sm:h-[450px] w-full bg-slate-100">
           <div ref={mapContainerRef} className="w-full h-full z-0" />
 
           {/* Map Overlay Quick Legend */}
-          <div className="absolute bottom-4 right-4 z-10 bg-white/90 backdrop-blur-md p-3 rounded-2xl border border-slate-200 shadow-md text-xs space-y-1.5 hidden sm:block">
-            <div className="flex items-center gap-2">
-              <span className="w-3 h-3 rounded-full bg-[#FF8A00] inline-block" />
+          <div className="absolute bottom-3 right-3 z-10 bg-white/90 backdrop-blur-md p-2.5 rounded-xl border border-slate-200 shadow-md text-[10px] sm:text-xs space-y-1 hidden sm:block">
+            <div className="flex items-center gap-1.5">
+              <span className="w-2.5 h-2.5 rounded-full bg-[#FF8A00] inline-block" />
               <span className="font-medium text-slate-800">مکان‌های توریستی و آبگرم</span>
             </div>
-            <div className="flex items-center gap-2">
-              <span className="w-3 h-3 rounded-full bg-[#0A1F44] inline-block" />
+            <div className="flex items-center gap-1.5">
+              <span className="w-2.5 h-2.5 rounded-full bg-[#0A1F44] inline-block" />
               <span className="font-medium text-slate-800">مشاغل و خدمات شهری</span>
             </div>
           </div>
