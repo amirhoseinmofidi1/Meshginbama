@@ -34,7 +34,7 @@ export const ContactModal: React.FC<ContactModalProps> = ({ isOpen, onClose }) =
           <div className="flex items-center gap-3">
             <div className="bg-white/95 rounded-xl px-2.5 py-1 shrink-0 shadow-sm">
               <img
-                src="/assets/aistudio/IMG_1346_0bb01dd7.jpeg"
+                src="/images/logo.png"
                 alt="مشگین با ما"
                 className="h-7 sm:h-8 w-auto object-contain"
               />

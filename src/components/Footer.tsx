@@ -40,7 +40,7 @@ export const Footer: React.FC<FooterProps> = ({
           <div className="space-y-4">
             <div className="bg-white/95 rounded-xl px-3 py-1.5 inline-block shadow-sm">
               <img
-                src="/assets/aistudio/IMG_1346_0bb01dd7.jpeg"
+                src="/images/logo.png"
                 alt="لوگوی رسمی مشگین با ما"
                 className="h-8 sm:h-10 w-auto object-contain"
               />

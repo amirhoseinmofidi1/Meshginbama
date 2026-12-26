@@ -79,7 +79,7 @@ export const Header: React.FC<HeaderProps> = ({
             >
               <div className="bg-white/95 hover:bg-white rounded-xl px-2 py-1 sm:px-2.5 sm:py-1.5 shadow-sm transition-all flex items-center">
                 <img
-                  src="/assets/aistudio/IMG_1346_0bb01dd7.jpeg"
+                  src="/images/logo.png"
                   alt="لوگوی رسمی مشگین با ما"
                   className="h-7 sm:h-8 md:h-9 w-auto object-contain shrink-0"
                 />
@@ -172,7 +172,7 @@ export const Header: React.FC<HeaderProps> = ({
             <div className="flex items-center justify-between pb-4 border-b border-white/10">
               <div className="bg-white/95 rounded-xl px-2.5 py-1.5 shadow-sm">
                 <img
-                  src="/assets/aistudio/IMG_1346_0bb01dd7.jpeg"
+                  src="/images/logo.png"
                   alt="مشگین با ما"
                   className="h-7 w-auto object-contain"
                 />
