@@ -1,8 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Search, MapPin, ChevronDown, Check, Sparkles, Building, X, Loader2, Layers } from 'lucide-react';
+import { Search, ChevronDown, Check, Building, X, Loader2 } from 'lucide-react';
 import { Business, Category } from '../types';
 import { searchBusinesses } from '../utils/searchHelper';
-import { toPersianDigits } from '../utils/persianDate';
 
 interface HeroProps {
   categories: Category[];
@@ -30,17 +29,6 @@ export const Hero: React.FC<HeroProps> = ({
   const searchContainerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  // Quick popular search tags
-  const popularKeywords = [
-    'شهر یئری',
-    'پل معلق مشگین‌شهر',
-    'آبگرم قینرجه',
-    'بقعه شیخ حیدر',
-    'کبابی اصیل خیاب',
-    'عسل طبیعی سبلان',
-    'اکوکمپ دورنا'
-  ];
-
   // Live intelligent suggestions as user types
   useEffect(() => {
     const trimmed = query.trim();
@@ -54,7 +42,7 @@ export const Hero: React.FC<HeroProps> = ({
     }
   }, [query, selectedCategory, businesses]);
 
-  // Click outside to close suggestion & dropdown
+  // Click outside to close suggestions & dropdown
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (searchContainerRef.current && !searchContainerRef.current.contains(event.target as Node)) {
@@ -71,11 +59,10 @@ export const Hero: React.FC<HeroProps> = ({
     setShowSuggestions(false);
     setIsCategoryOpen(false);
 
-    // Provide visual feedback with short smooth timeout
     setTimeout(() => {
       setIsSearching(false);
       onSearchSubmit(searchQueryStr, catSlug);
-    }, 250);
+    }, 200);
   };
 
   const handleSearchSubmit = (e: React.FormEvent) => {
@@ -88,11 +75,6 @@ export const Hero: React.FC<HeroProps> = ({
     onSelectBusiness(biz);
   };
 
-  const handlePopularClick = (keyword: string) => {
-    setQuery(keyword);
-    triggerSearch(keyword, 'all');
-  };
-
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter') {
       e.preventDefault();
@@ -103,73 +85,54 @@ export const Hero: React.FC<HeroProps> = ({
   const selectedCategoryObj = categories.find(c => c.slug === selectedCategory);
 
   return (
-    <section id="hero" className="relative bg-[#0A1F44] text-white overflow-hidden py-8 sm:py-12 md:py-20 w-full max-w-full">
-      {/* Background Graphic with Suspension Bridge & Sabalan */}
-      <div className="absolute inset-0 z-0 opacity-20 pointer-events-none">
-        <img
-          src="/src/assets/images/meshgin_suspension_bridge_1798249089786.jpg"
-          alt="پل معلق مشگین‌شهر و قله سبلان"
-          referrerPolicy="no-referrer"
-          className="w-full h-full object-cover object-center"
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#0A1F44] via-[#0A1F44]/80 to-[#0A1F44]/90" />
-      </div>
-
-      <div className="relative z-10 w-full max-w-5xl mx-auto px-3.5 sm:px-6 lg:px-8 text-center">
+    <section id="hero" className="relative bg-[#0A1F44] text-white py-12 sm:py-16 md:py-20 w-full max-w-full overflow-hidden">
+      <div className="relative z-10 w-full max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
         
-        {/* Sub-Kicker */}
-        <div className="inline-flex items-center gap-1.5 text-[10px] sm:text-xs font-semibold text-[#FF8A00] tracking-wide mb-3 bg-white/10 border border-white/15 px-3 py-1 rounded-full backdrop-blur-xs">
-          <Sparkles className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
-          <span>پورتال رسمی و دایرکتوری هوشمند شهری مشگین‌شهر</span>
-        </div>
-
-        {/* Main Title */}
-        <h1 className="text-2xl sm:text-3xl md:text-5xl lg:text-6xl font-black text-white tracking-tight leading-snug sm:leading-tight mb-3 text-balance max-w-3xl mx-auto">
-          مشکین‌شهر، <span className="text-[#FF8A00]">نزدیک‌تر از همیشه</span>
+        {/* Simple Clean Title */}
+        <h1 className="text-2xl sm:text-3xl md:text-5xl font-black text-white tracking-tight leading-snug mb-3">
+          مشگین‌شهر را <span className="text-[#FF8A00]">کشف کن</span>
         </h1>
 
-        {/* Value Proposition Description */}
-        <p className="text-xs sm:text-sm md:text-base text-slate-200 max-w-xl mx-auto leading-relaxed mb-6 sm:mb-8 text-balance px-2">
-          از پیدا کردن بهترین کسب‌وکارها تا کشف جاذبه‌های گردشگری و خدمات شهری؛ هر آنچه برای شناخت و تجربه بهتر مشکین‌شهر نیاز دارید، اینجاست.
+        {/* Subtitle */}
+        <p className="text-xs sm:text-sm md:text-base text-slate-300 max-w-lg mx-auto leading-relaxed mb-8">
+          هر آنچه در مشگین‌شهر نیاز داری، اینجاست.
         </p>
 
-        {/* Central Smart Search Engine Box */}
-        <div ref={searchContainerRef} className="relative w-full max-w-3xl mx-auto mb-6">
+        {/* Central Search Box */}
+        <div ref={searchContainerRef} className="relative w-full max-w-2xl mx-auto">
           <form
             onSubmit={handleSearchSubmit}
-            className="flex flex-col md:flex-row items-stretch md:items-center bg-white p-2.5 sm:p-3 rounded-2xl shadow-xl border border-slate-200/90 gap-2 text-right"
+            className="flex flex-col sm:flex-row items-stretch sm:items-center bg-white p-2 rounded-2xl shadow-xl border border-slate-200 gap-2 text-right"
           >
-            {/* 1. Category Selector */}
-            <div className="relative w-full md:w-48 shrink-0">
+            {/* Category Dropdown */}
+            <div className="relative w-full sm:w-44 shrink-0">
               <button
                 type="button"
                 onClick={() => setIsCategoryOpen(!isCategoryOpen)}
-                className="w-full flex items-center justify-between gap-2 px-3 py-2.5 text-xs sm:text-sm font-semibold text-[#172B4D] bg-slate-100 hover:bg-slate-200/80 rounded-xl transition-colors"
-                aria-label="انتخاب دسته‌بندی"
+                className="w-full flex items-center justify-between gap-2 px-3 py-2.5 text-xs font-semibold text-slate-800 bg-slate-100 hover:bg-slate-200/80 rounded-xl transition-colors"
               >
-                <div className="flex items-center gap-2 truncate">
-                  <Building className="w-4 h-4 text-[#FF8A00] shrink-0" />
+                <div className="flex items-center gap-1.5 truncate">
+                  <Building className="w-3.5 h-3.5 text-[#FF8A00] shrink-0" />
                   <span className="truncate">
-                    {selectedCategory === 'all' ? 'همه دسته‌بندی‌ها' : selectedCategoryObj?.name}
+                    {selectedCategory === 'all' ? 'همه دسته‌ها' : selectedCategoryObj?.name}
                   </span>
                 </div>
                 <ChevronDown className="w-4 h-4 text-slate-400 shrink-0" />
               </button>
 
-              {/* Category Dropdown List */}
               {isCategoryOpen && (
-                <div className="absolute top-full right-0 left-0 md:left-auto md:w-64 mt-1.5 max-h-64 overflow-y-auto bg-white rounded-xl shadow-2xl border border-slate-200 py-1.5 z-50 text-right">
+                <div className="absolute top-full right-0 left-0 sm:left-auto sm:w-56 mt-1.5 max-h-60 overflow-y-auto bg-white rounded-xl shadow-2xl border border-slate-200 py-1.5 z-50 text-right">
                   <button
                     type="button"
                     onClick={() => {
                       setSelectedCategory('all');
                       setIsCategoryOpen(false);
                     }}
-                    className={`w-full flex items-center justify-between px-3.5 py-2 text-xs text-[#172B4D] hover:bg-slate-50 transition-colors ${
+                    className={`w-full flex items-center justify-between px-3.5 py-2 text-xs text-slate-800 hover:bg-slate-50 ${
                       selectedCategory === 'all' ? 'bg-[#FF8A00]/10 text-[#FF8A00] font-bold' : ''
                     }`}
                   >
-                    <span>همه دسته‌بندی‌ها</span>
+                    <span>همه دسته‌ها</span>
                     {selectedCategory === 'all' && <Check className="w-3.5 h-3.5 text-[#FF8A00]" />}
                   </button>
                   {categories.map((cat) => (
@@ -180,7 +143,7 @@ export const Hero: React.FC<HeroProps> = ({
                         setSelectedCategory(cat.slug);
                         setIsCategoryOpen(false);
                       }}
-                      className={`w-full flex items-center justify-between px-3.5 py-2 text-xs text-[#172B4D] hover:bg-slate-50 transition-colors ${
+                      className={`w-full flex items-center justify-between px-3.5 py-2 text-xs text-slate-800 hover:bg-slate-50 ${
                         selectedCategory === cat.slug ? 'bg-[#FF8A00]/10 text-[#FF8A00] font-bold' : ''
                       }`}
                     >
@@ -192,8 +155,8 @@ export const Hero: React.FC<HeroProps> = ({
               )}
             </div>
 
-            {/* 2. Text Search Input with Clear Button */}
-            <div className="relative flex-1 w-full flex items-center bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 sm:py-2">
+            {/* Search Input */}
+            <div className="relative flex-1 w-full flex items-center bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
               <Search className="w-4 h-4 text-slate-400 shrink-0 ml-2" />
               <input
                 ref={inputRef}
@@ -204,8 +167,8 @@ export const Hero: React.FC<HeroProps> = ({
                 onFocus={() => {
                   if (query.trim().length >= 1) setShowSuggestions(true);
                 }}
-                placeholder="جست‌وجوی «شهر یئری»، «پل معلق»، پزشک، هتل یا خدمات..."
-                className="w-full bg-transparent border-0 text-xs sm:text-sm text-[#172B4D] placeholder:text-slate-400 focus:outline-none focus:ring-0 py-1.5"
+                placeholder="دنبال چه چیزی می‌گردی؟"
+                className="w-full bg-transparent border-0 text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-0"
               />
               {query && (
                 <button
@@ -215,136 +178,71 @@ export const Hero: React.FC<HeroProps> = ({
                     inputRef.current?.focus();
                   }}
                   className="p-1 text-slate-400 hover:text-slate-600 rounded-md bg-slate-200/60 shrink-0 mr-1"
-                  aria-label="پاک کردن متن"
                 >
                   <X className="w-3 h-3" />
                 </button>
               )}
             </div>
 
-            {/* 3. Primary Search Button with Loading Spinner */}
+            {/* Search Button */}
             <button
               type="submit"
               disabled={isSearching}
-              className="w-full md:w-auto inline-flex items-center justify-center gap-2 py-3 md:py-2.5 px-6 rounded-xl font-bold text-xs sm:text-sm text-white bg-[#FF8A00] hover:bg-[#E67A00] active:scale-[0.98] transition-all shadow-md shadow-[#FF8A00]/30 whitespace-nowrap shrink-0 disabled:opacity-75"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 py-2.5 px-6 rounded-xl font-bold text-xs sm:text-sm text-white bg-[#FF8A00] hover:bg-[#E67A00] active:scale-[0.98] transition-all shadow-md shadow-[#FF8A00]/25 whitespace-nowrap shrink-0 disabled:opacity-75"
             >
               {isSearching ? (
-                <>
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  <span>در حال جستجو...</span>
-                </>
+                <Loader2 className="w-4 h-4 animate-spin" />
               ) : (
-                <>
-                  <Search className="w-4 h-4" />
-                  <span>جست‌وجو</span>
-                </>
+                <Search className="w-4 h-4" />
               )}
+              <span>جست‌وجو</span>
             </button>
           </form>
 
-          {/* Autocomplete Dropdown: Real matches only, with direct modal navigation */}
+          {/* Autocomplete Dropdown */}
           {showSuggestions && query.trim().length >= 1 && (
-            <div className="absolute top-full right-0 left-0 mt-1.5 bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden z-50 text-right animate-in fade-in duration-150">
+            <div className="absolute top-full right-0 left-0 mt-1.5 bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden z-50 text-right">
               {suggestions.length > 0 ? (
-                <>
-                  <div className="p-2 border-b border-slate-100 flex items-center justify-between text-[11px] text-slate-500 px-3.5">
-                    <span>پیشنهادات مرتبط:</span>
-                    <span className="font-mono">{suggestions.length} مورد</span>
-                  </div>
-                  <div className="max-h-64 overflow-y-auto divide-y divide-slate-100">
-                    {suggestions.map((biz) => (
-                      <div
-                        key={biz.id}
-                        onClick={() => handleSuggestionClick(biz)}
-                        className="flex items-center justify-between p-3 hover:bg-slate-50 cursor-pointer transition-colors"
-                      >
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <div className="w-9 h-9 rounded-lg overflow-hidden shrink-0 bg-slate-100 border border-slate-200">
-                            <img
-                              src={biz.image}
-                              alt={biz.name}
-                              className="w-full h-full object-cover"
-                              onError={(e) => {
-                                (e.target as HTMLElement).style.display = 'none';
-                              }}
-                            />
-                          </div>
-                          <div className="flex flex-col text-right min-w-0">
-                            <span className="font-bold text-xs text-slate-900 truncate">
-                              {biz.name}
-                            </span>
-                            <div className="flex items-center gap-1.5 text-[10px] text-slate-500">
-                              <span>{biz.categoryName}</span>
-                              <span aria-hidden="true">·</span>
-                              <span className="truncate">{biz.neighborhood}</span>
-                            </div>
-                          </div>
-                        </div>
-                        <span className="text-[11px] text-[#FF8A00] font-bold shrink-0 mr-2">
-                          مشاهده &larr;
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                  <div className="p-2 bg-slate-50 text-center border-t border-slate-100">
-                    <button
-                      type="button"
-                      onClick={() => triggerSearch(query, selectedCategory)}
-                      className="text-xs font-bold text-[#0A1F44] hover:text-[#FF8A00] transition-colors"
+                <div className="max-h-60 overflow-y-auto divide-y divide-slate-100">
+                  {suggestions.map((biz) => (
+                    <div
+                      key={biz.id}
+                      onClick={() => handleSuggestionClick(biz)}
+                      className="flex items-center justify-between p-3 hover:bg-slate-50 cursor-pointer transition-colors"
                     >
-                      نمایش نتایج کامل برای «{query}» &larr;
-                    </button>
-                  </div>
-                </>
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <div className="w-8 h-8 rounded-lg overflow-hidden shrink-0 bg-slate-100">
+                          <img
+                            src={biz.image}
+                            alt={biz.name}
+                            className="w-full h-full object-cover"
+                            onError={(e) => {
+                              (e.target as HTMLElement).style.display = 'none';
+                            }}
+                          />
+                        </div>
+                        <div className="flex flex-col text-right min-w-0">
+                          <span className="font-bold text-xs text-slate-900 truncate">
+                            {biz.name}
+                          </span>
+                          <span className="text-[10px] text-slate-500 truncate">
+                            {biz.categoryName} · {biz.neighborhood}
+                          </span>
+                        </div>
+                      </div>
+                      <span className="text-[11px] text-[#FF8A00] font-bold shrink-0 mr-2">
+                        مشاهده &larr;
+                      </span>
+                    </div>
+                  ))}
+                </div>
               ) : (
                 <div className="p-4 text-center text-xs text-slate-500">
-                  موردی با عنوان «{query}» پیدا نشد. برای جستجوی عمیق دکمه جستجو را بزنید.
+                  موردی یافت نشد. دکمه جستجو را بزنید.
                 </div>
               )}
             </div>
           )}
-        </div>
-
-        {/* Popular / Quick Filter Badges */}
-        <div className="flex flex-wrap items-center justify-center gap-1.5 text-[11px] text-slate-300 max-w-2xl mx-auto px-2">
-          <span className="text-slate-400 font-medium">پرطرفدار:</span>
-          {popularKeywords.map((keyword) => (
-            <button
-              key={keyword}
-              type="button"
-              onClick={() => handlePopularClick(keyword)}
-              className="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 active:bg-white/30 text-slate-200 transition-colors"
-            >
-              {keyword}
-            </button>
-          ))}
-        </div>
-
-        {/* Real Database Stats Cards */}
-        <div className="mt-6 pt-5 border-t border-white/10 grid grid-cols-2 gap-3 max-w-sm mx-auto">
-          <div className="bg-white/10 backdrop-blur-xs border border-white/15 rounded-2xl p-3 flex items-center gap-3 text-right shadow-sm">
-            <div className="w-9 h-9 rounded-xl bg-[#FF8A00] text-white flex items-center justify-center shrink-0 shadow-sm">
-              <Building className="w-5 h-5" />
-            </div>
-            <div>
-              <span className="block font-black text-lg sm:text-xl text-white font-mono tabular-nums leading-none mb-1">
-                {toPersianDigits(businesses.length)}
-              </span>
-              <span className="text-[11px] text-slate-300 font-medium">کسب‌وکار ثبت‌شده</span>
-            </div>
-          </div>
-
-          <div className="bg-white/10 backdrop-blur-xs border border-white/15 rounded-2xl p-3 flex items-center gap-3 text-right shadow-sm">
-            <div className="w-9 h-9 rounded-xl bg-white/20 text-white flex items-center justify-center shrink-0 shadow-sm">
-              <Layers className="w-5 h-5" />
-            </div>
-            <div>
-              <span className="block font-black text-lg sm:text-xl text-[#FF8A00] font-mono tabular-nums leading-none mb-1">
-                {toPersianDigits(categories.length)}
-              </span>
-              <span className="text-[11px] text-slate-300 font-medium">دسته‌بندی صنفی</span>
-            </div>
-          </div>
         </div>
 
       </div>

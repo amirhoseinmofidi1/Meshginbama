@@ -142,6 +142,12 @@ export default function App() {
     );
   };
 
+  const handleUpdateCoordinates = (id: string, lat: number, lng: number) => {
+    setBusinesses(prev =>
+      prev.map(b => (b.id === id ? { ...b, lat, lng } : b))
+    );
+  };
+
   // Filtered dataset for display
   const searchedBusinesses = searchBusinesses(businesses, searchQuery, selectedCategorySlug);
 
@@ -244,6 +250,7 @@ export default function App() {
         onDeleteBusiness={handleDeleteBusiness}
         onToggleVerified={handleToggleVerified}
         onToggleSampleData={handleToggleSampleData}
+        onUpdateCoordinates={handleUpdateCoordinates}
       />
 
       <AboutModal

@@ -1,7 +1,9 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+import L from 'leaflet';
 import { 
   X, ShieldCheck, CheckCircle2, XCircle, Trash2, 
-  Plus, Edit2, Lock, Building, Layers, Eye, RefreshCw 
+  Plus, Edit2, Lock, Building, Layers, Eye, RefreshCw,
+  MapPin, Navigation, Check
 } from 'lucide-react';
 import { Business, Category, Attraction } from '../types';
 import { toPersianDigits } from '../utils/persianDate';
@@ -18,6 +20,7 @@ interface AdminPanelProps {
   onDeleteBusiness: (id: string) => void;
   onToggleVerified: (id: string) => void;
   onToggleSampleData: (id: string) => void;
+  onUpdateCoordinates?: (id: string, lat: number, lng: number) => void;
 }
 
 export const AdminPanel: React.FC<AdminPanelProps> = ({
@@ -31,12 +34,80 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   onRejectBusiness,
   onDeleteBusiness,
   onToggleVerified,
-  onToggleSampleData
+  onToggleSampleData,
+  onUpdateCoordinates
 }) => {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [passwordInput, setPasswordInput] = useState('');
   const [authError, setAuthError] = useState(false);
-  const [activeTab, setActiveTab] = useState<'pending' | 'businesses' | 'categories' | 'stats'>('pending');
+  const [activeTab, setActiveTab] = useState<'pending' | 'businesses' | 'categories' | 'stats' | 'locations'>('pending');
+
+  // Location management state
+  const [selectedBizForLoc, setSelectedBizForLoc] = useState<Business | null>(businesses[0] || null);
+  const [locSearchQuery, setLocSearchQuery] = useState('');
+  const [editLat, setEditLat] = useState<number>(selectedBizForLoc?.lat || 38.3986);
+  const [editLng, setEditLng] = useState<number>(selectedBizForLoc?.lng || 47.6744);
+  const [locSavedSuccess, setLocSavedSuccess] = useState(false);
+
+  const miniMapRef = useRef<HTMLDivElement>(null);
+  const miniMapInstanceRef = useRef<L.Map | null>(null);
+  const miniMarkerRef = useRef<L.Marker | null>(null);
+
+  useEffect(() => {
+    if (selectedBizForLoc) {
+      setEditLat(selectedBizForLoc.lat);
+      setEditLng(selectedBizForLoc.lng);
+    }
+  }, [selectedBizForLoc]);
+
+  useEffect(() => {
+    if (activeTab === 'locations' && miniMapRef.current && selectedBizForLoc) {
+      if (!miniMapInstanceRef.current) {
+        const map = L.map(miniMapRef.current, {
+          center: [selectedBizForLoc.lat, selectedBizForLoc.lng],
+          zoom: 15,
+          zoomControl: true,
+        });
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          maxZoom: 19,
+        }).addTo(map);
+
+        const marker = L.marker([selectedBizForLoc.lat, selectedBizForLoc.lng], {
+          draggable: true
+        }).addTo(map);
+
+        marker.on('dragend', () => {
+          const pos = marker.getLatLng();
+          setEditLat(Number(pos.lat.toFixed(6)));
+          setEditLng(Number(pos.lng.toFixed(6)));
+        });
+
+        map.on('click', (e) => {
+          marker.setLatLng(e.latlng);
+          setEditLat(Number(e.latlng.lat.toFixed(6)));
+          setEditLng(Number(e.latlng.lng.toFixed(6)));
+        });
+
+        miniMarkerRef.current = marker;
+        miniMapInstanceRef.current = map;
+      } else {
+        const map = miniMapInstanceRef.current;
+        const marker = miniMarkerRef.current;
+        map.setView([selectedBizForLoc.lat, selectedBizForLoc.lng], 15);
+        if (marker) {
+          marker.setLatLng([selectedBizForLoc.lat, selectedBizForLoc.lng]);
+        }
+      }
+    }
+
+    return () => {
+      if (activeTab !== 'locations' && miniMapInstanceRef.current) {
+        miniMapInstanceRef.current.remove();
+        miniMapInstanceRef.current = null;
+        miniMarkerRef.current = null;
+      }
+    };
+  }, [activeTab, selectedBizForLoc]);
 
   if (!isOpen) return null;
 
@@ -55,6 +126,19 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     setAuthError(false);
   };
 
+  const handleSaveCoordinates = () => {
+    if (!selectedBizForLoc) return;
+    onUpdateCoordinates?.(selectedBizForLoc.id, editLat, editLng);
+    setLocSavedSuccess(true);
+    setTimeout(() => setLocSavedSuccess(false), 3000);
+  };
+
+  const filteredBusinessesForLoc = businesses.filter(b => 
+    b.name.toLowerCase().includes(locSearchQuery.toLowerCase()) ||
+    b.categoryName.toLowerCase().includes(locSearchQuery.toLowerCase()) ||
+    b.address.toLowerCase().includes(locSearchQuery.toLowerCase())
+  );
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-6 bg-black/60 backdrop-blur-xs overflow-y-auto animate-in fade-in duration-200">
       <div 
@@ -70,7 +154,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             <div>
               <h2 className="text-xl font-black">پنل اختصاصی مدیریت «مشگین با ما»</h2>
               <span className="text-xs text-slate-300">
-                سامانه نظارت بر دایرکتوری مشاغل، گردشگری و تأیید ثبت‌نام‌ها
+                سامانه نظارت بر دایرکتوری مشاغل، گردشگری و مدیریت مختصات جغرافیایی
               </span>
             </div>
           </div>
@@ -93,7 +177,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 ورود به محدوده مدیران سامانه
               </h3>
               <p className="text-xs text-slate-500">
-                جهت نظارت بر درخواست‌های ثبت و تغییر اطلاعات، لطفاً رمز عبور مدیریت را وارد کنید.
+                جهت نظارت بر درخواست‌های ثبت، ویرایش مختصات نقشه و مدیریت داده‌ها، رمز عبور را وارد کنید.
               </p>
             </div>
 
@@ -160,8 +244,20 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                     : 'border-transparent text-slate-600 hover:text-slate-900'
                 }`}
               >
-                <span>مدیریت کسب‌وکارهای منتشرشده</span>
+                <span>مدیریت کسب‌وکارها</span>
                 <span className="text-slate-400 font-mono">({toPersianDigits(businesses.length)})</span>
+              </button>
+
+              <button
+                onClick={() => setActiveTab('locations')}
+                className={`py-3 px-4 border-b-2 transition-colors flex items-center gap-2 whitespace-nowrap ${
+                  activeTab === 'locations'
+                    ? 'border-[#FF8A00] text-[#FF8A00]'
+                    : 'border-transparent text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <MapPin className="w-4 h-4 text-[#FF8A00]" />
+                <span>مدیریت موقعیت مکانی</span>
               </button>
 
               <button
@@ -200,51 +296,38 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   </div>
 
                   {pendingBusinesses.length === 0 ? (
-                    <div className="text-center py-12 bg-slate-50 rounded-2xl border border-dashed border-slate-200">
-                      <CheckCircle2 className="w-10 h-10 text-emerald-500 mx-auto mb-2" />
-                      <p className="text-xs text-slate-600 font-bold">
-                        تمامی درخواست‌ها بررسی شده‌اند. درخواست معلقی در صف وجود ندارد.
-                      </p>
+                    <div className="text-center py-12 bg-slate-50 rounded-2xl border border-dashed border-slate-300">
+                      <CheckCircle2 className="w-12 h-12 text-emerald-500 mx-auto mb-2" />
+                      <p className="text-xs text-slate-600 font-bold">هیچ درخواست ثبت جدیدی در صف انتظار نیست.</p>
                     </div>
                   ) : (
-                    <div className="space-y-4">
-                      {pendingBusinesses.map((item) => (
-                        <div
-                          key={item.id}
-                          className="bg-slate-50 p-4 rounded-2xl border border-slate-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"
-                        >
-                          <div className="flex items-start gap-3">
-                            <div className="w-12 h-12 rounded-xl bg-slate-200 overflow-hidden shrink-0">
-                              <img src={item.image} alt={item.name} className="w-full h-full object-cover" />
+                    <div className="space-y-3">
+                      {pendingBusinesses.map((biz) => (
+                        <div key={biz.id} className="bg-slate-50 border border-slate-200 rounded-2xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                          <div className="space-y-1">
+                            <div className="flex items-center gap-2">
+                              <span className="font-bold text-sm text-slate-900">{biz.name}</span>
+                              <span className="text-[10px] bg-orange-100 text-[#FF8A00] px-2 py-0.5 rounded font-bold">
+                                {biz.categoryName}
+                              </span>
                             </div>
-                            <div>
-                              <div className="flex items-center gap-2">
-                                <h4 className="font-bold text-sm text-slate-900">{item.name}</h4>
-                                <span className="text-[11px] bg-slate-200 text-slate-700 px-2 py-0.5 rounded-md">
-                                  {item.categoryName}
-                                </span>
-                              </div>
-                              <div className="text-xs text-slate-600 mt-1 space-y-0.5">
-                                <p>مدیریت: {item.managerName || 'نامشخص'} | تلفن: <span className="font-mono">{toPersianDigits(item.phone)}</span></p>
-                                <p>آدرس: {item.address}</p>
-                              </div>
-                            </div>
+                            <p className="text-xs text-slate-600">آدرس: {biz.address}</p>
+                            <p className="text-xs text-slate-500 font-mono">تلفن: {biz.phone} · مدیر: {biz.managerName || 'نامشخص'}</p>
                           </div>
-
-                          <div className="flex items-center gap-2 w-full sm:w-auto shrink-0">
+                          <div className="flex items-center gap-2 shrink-0">
                             <button
-                              onClick={() => onApproveBusiness(item.id)}
-                              className="flex-1 sm:flex-none px-3.5 py-2 bg-emerald-600 text-white rounded-xl text-xs font-bold hover:bg-emerald-700 flex items-center justify-center gap-1"
+                              onClick={() => onApproveBusiness(biz.id)}
+                              className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold flex items-center gap-1 shadow-xs"
                             >
-                              <CheckCircle2 className="w-3.5 h-3.5" />
+                              <CheckCircle2 className="w-4 h-4" />
                               <span>تأیید و انتشار</span>
                             </button>
                             <button
-                              onClick={() => onRejectBusiness(item.id)}
-                              className="flex-1 sm:flex-none px-3 py-2 bg-red-100 text-red-700 rounded-xl text-xs font-bold hover:bg-red-200 flex items-center justify-center gap-1"
+                              onClick={() => onRejectBusiness(biz.id)}
+                              className="px-3.5 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold flex items-center gap-1 shadow-xs"
                             >
-                              <XCircle className="w-3.5 h-3.5" />
-                              <span>رد</span>
+                              <XCircle className="w-4 h-4" />
+                              <span>رد درخواست</span>
                             </button>
                           </div>
                         </div>
@@ -257,68 +340,38 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               {/* 2. Published Businesses Tab */}
               {activeTab === 'businesses' && (
                 <div className="space-y-4">
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-xs text-slate-500">
-                      فهرست کسب‌وکارهای فعال در دایرکتوری مشگین با ما
-                    </span>
+                  <div className="flex items-center justify-between">
+                    <h3 className="font-bold text-sm text-slate-900">
+                      فهرست کسب‌وکارهای منتشرشده ({toPersianDigits(businesses.length)})
+                    </h3>
                   </div>
 
-                  <div className="divide-y divide-slate-100 border border-slate-200 rounded-2xl overflow-hidden">
+                  <div className="space-y-2.5">
                     {businesses.map((biz) => (
-                      <div key={biz.id} className="p-3.5 flex items-center justify-between hover:bg-slate-50 gap-3">
-                        <div className="flex items-center gap-3">
-                          <div className="w-9 h-9 rounded-lg overflow-hidden bg-slate-100 shrink-0">
-                            <img src={biz.image} alt={biz.name} className="w-full h-full object-cover" />
+                      <div key={biz.id} className="bg-slate-50 border border-slate-200 rounded-xl p-3 flex items-center justify-between gap-3">
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2">
+                            <span className="font-bold text-xs sm:text-sm text-slate-900 truncate">{biz.name}</span>
+                            {biz.isVerified && (
+                              <span className="text-[10px] bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded font-bold">تأییدشده</span>
+                            )}
                           </div>
-                          <div>
-                            <div className="flex items-center gap-2">
-                              <span className="font-bold text-xs sm:text-sm text-slate-900">{biz.name}</span>
-                              <span className="text-[10px] text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded">
-                                {biz.categoryName}
-                              </span>
-                            </div>
-                            <span className="text-[11px] text-slate-500 font-mono block">
-                              {toPersianDigits(biz.phone)} · {biz.neighborhood}
-                            </span>
-                          </div>
+                          <span className="text-[11px] text-slate-500">{biz.categoryName} · {biz.neighborhood}</span>
                         </div>
 
                         <div className="flex items-center gap-2 shrink-0">
-                          {/* Toggle Verified */}
                           <button
                             onClick={() => onToggleVerified(biz.id)}
-                            title={biz.isVerified ? 'حذف نشان تأیید' : 'اعطای نشان تأیید رسمی'}
-                            className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors ${
-                              biz.isVerified 
-                                ? 'bg-sky-100 text-sky-800 hover:bg-sky-200' 
-                                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${
+                              biz.isVerified ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200' : 'bg-slate-200 text-slate-700 hover:bg-slate-300'
                             }`}
                           >
-                            {biz.isVerified ? 'تأییدشده ✓' : 'تأیید نشده'}
+                            {biz.isVerified ? 'نشان تأیید: فعال' : 'تأیید رسمی'}
                           </button>
-
-                          {/* Toggle Sample Tag */}
                           <button
-                            onClick={() => onToggleSampleData(biz.id)}
-                            title="تغییر وضعیت برچسب اطلاعات آزمایشی"
-                            className={`px-2.5 py-1 rounded-lg text-[11px] font-medium transition-colors ${
-                              biz.isSampleData 
-                                ? 'bg-amber-100 text-amber-800' 
-                                : 'bg-slate-100 text-slate-500'
-                            }`}
-                          >
-                            {biz.isSampleData ? 'آزمایشی' : 'واقعی'}
-                          </button>
-
-                          {/* Delete */}
-                          <button
-                            onClick={() => {
-                              if (confirm(`آیا از حذف کسب‌وکار «${biz.name}» اطمینان دارید؟`)) {
-                                onDeleteBusiness(biz.id);
-                              }
-                            }}
-                            className="p-1.5 text-slate-400 hover:text-red-600 transition-colors"
-                            title="حذف از سایت"
+                            onClick={() => onDeleteBusiness(biz.id)}
+                            className="p-1.5 rounded-lg bg-rose-100 text-rose-700 hover:bg-rose-200 transition-colors"
+                            title="حذف کسب‌وکار"
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>
@@ -329,45 +382,158 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 </div>
               )}
 
-              {/* 3. Categories & Attractions Overview */}
-              {activeTab === 'categories' && (
+              {/* 3. Location Management Tab (New!) */}
+              {activeTab === 'locations' && (
                 <div className="space-y-6">
-                  <div>
-                    <h4 className="font-bold text-xs text-slate-900 mb-3">
-                      دسته‌بندی‌های فعال (۲۰ دسته اصلی):
-                    </h4>
-                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                      {categories.map((c) => (
-                        <div key={c.id} className="p-2.5 bg-slate-50 rounded-xl border border-slate-200 text-xs flex items-center justify-between">
-                          <span className="font-medium text-slate-800">{c.name}</span>
-                          <span className="font-mono text-slate-500">{c.count}</span>
-                        </div>
-                      ))}
+                  <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-3 border-b border-slate-200">
+                    <div>
+                      <h3 className="font-bold text-sm text-slate-900">
+                        مدیریت دقیق مختصات جغرافیایی کسب‌وکارها روی نقشه
+                      </h3>
+                      <p className="text-xs text-slate-500 mt-0.5">
+                        کسب‌وکار موردنظر را انتخاب کنید، سپس با کلیک یا کشیدن نشانگر روی نقشه، موقعیت دقیق آن را تنظیم و ذخیره کنید.
+                      </p>
                     </div>
                   </div>
 
-                  <div>
-                    <h4 className="font-bold text-xs text-slate-900 mb-3">
-                      جاذبه‌های گردشگری ثبت‌شده:
-                    </h4>
-                    <div className="space-y-2">
-                      {attractions.map((a) => (
-                        <div key={a.id} className="p-3 bg-slate-50 rounded-xl border border-slate-200 text-xs flex items-center justify-between">
-                          <div>
-                            <span className="font-bold text-slate-900 block">{a.name}</span>
-                            <span className="text-slate-500">{a.address}</span>
+                  {locSavedSuccess && (
+                    <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 p-3 rounded-xl text-xs flex items-center gap-2">
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                      <span>موقعیت مکانی جدید کسب‌وکار با موفقیت در دیتابیس ذخیره شد!</span>
+                    </div>
+                  )}
+
+                  <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    {/* Left/Sidebar: Business Search & Selection List */}
+                    <div className="space-y-3">
+                      <div>
+                        <input
+                          type="text"
+                          value={locSearchQuery}
+                          onChange={(e) => setLocSearchQuery(e.target.value)}
+                          placeholder="جست‌وجوی کسب‌وکار برای ویرایش موقعیت..."
+                          className="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-slate-900 focus:outline-none focus:border-[#FF8A00]"
+                        />
+                      </div>
+
+                      <div className="max-h-80 overflow-y-auto space-y-1.5 border border-slate-200 rounded-xl p-2 bg-slate-50">
+                        {filteredBusinessesForLoc.map(biz => {
+                          const isSelected = selectedBizForLoc?.id === biz.id;
+                          return (
+                            <button
+                              key={biz.id}
+                              type="button"
+                              onClick={() => setSelectedBizForLoc(biz)}
+                              className={`w-full text-right p-2.5 rounded-lg transition-colors flex flex-col gap-0.5 ${
+                                isSelected
+                                  ? 'bg-[#0A1F44] text-white font-bold'
+                                  : 'bg-white hover:bg-slate-100 text-slate-800 border border-slate-100'
+                              }`}
+                            >
+                              <span className="text-xs truncate w-full">{biz.name}</span>
+                              <span className={`text-[10px] ${isSelected ? 'text-slate-300' : 'text-slate-500'}`}>
+                                {biz.categoryName} · {biz.neighborhood}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {/* Right: Map & Coordinates Editor */}
+                    <div className="lg:col-span-2 space-y-4">
+                      {selectedBizForLoc ? (
+                        <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-4">
+                          <div className="flex items-center justify-between">
+                            <div>
+                              <h4 className="font-bold text-sm text-slate-900">{selectedBizForLoc.name}</h4>
+                              <p className="text-xs text-slate-500">{selectedBizForLoc.address}</p>
+                            </div>
+                            <span className="px-2.5 py-1 bg-amber-100 text-amber-800 rounded-md text-[10px] font-mono">
+                              {selectedBizForLoc.categoryName}
+                            </span>
                           </div>
-                          <span className="text-emerald-700 font-bold bg-emerald-50 px-2 py-1 rounded-md">
-                            فعال در نقشه
-                          </span>
+
+                          {/* Mini Map */}
+                          <div className="relative rounded-xl overflow-hidden border border-slate-300 h-64 w-full bg-slate-200">
+                            <div ref={miniMapRef} className="w-full h-full z-0" />
+                          </div>
+
+                          {/* Lat / Lng Inputs */}
+                          <div className="grid grid-cols-2 gap-3">
+                            <div>
+                              <label className="block text-[11px] font-bold text-slate-700 mb-1">عرض جغرافیایی (Latitude)</label>
+                              <input
+                                type="number"
+                                step="0.000001"
+                                value={editLat}
+                                onChange={(e) => {
+                                  const val = parseFloat(e.target.value);
+                                  setEditLat(val);
+                                  if (miniMarkerRef.current && miniMapInstanceRef.current && !isNaN(val)) {
+                                    miniMarkerRef.current.setLatLng([val, editLng]);
+                                    miniMapInstanceRef.current.setView([val, editLng]);
+                                  }
+                                }}
+                                className="w-full font-mono text-xs bg-white border border-slate-200 rounded-xl px-3 py-2 text-slate-900 focus:outline-none focus:border-[#FF8A00]"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-[11px] font-bold text-slate-700 mb-1">طول جغرافیایی (Longitude)</label>
+                              <input
+                                type="number"
+                                step="0.000001"
+                                value={editLng}
+                                onChange={(e) => {
+                                  const val = parseFloat(e.target.value);
+                                  setEditLng(val);
+                                  if (miniMarkerRef.current && miniMapInstanceRef.current && !isNaN(val)) {
+                                    miniMarkerRef.current.setLatLng([editLat, val]);
+                                    miniMapInstanceRef.current.setView([editLat, val]);
+                                  }
+                                }}
+                                className="w-full font-mono text-xs bg-white border border-slate-200 rounded-xl px-3 py-2 text-slate-900 focus:outline-none focus:border-[#FF8A00]"
+                              />
+                            </div>
+                          </div>
+
+                          <div className="flex justify-end pt-2">
+                            <button
+                              type="button"
+                              onClick={handleSaveCoordinates}
+                              className="px-6 py-2.5 bg-[#FF8A00] hover:bg-[#E67A00] text-white rounded-xl text-xs font-bold shadow-md shadow-[#FF8A00]/25 transition-colors flex items-center gap-1.5"
+                            >
+                              <Check className="w-4 h-4" />
+                              <span>ذخیره مختصات جدید روی نقشه</span>
+                            </button>
+                          </div>
                         </div>
-                      ))}
+                      ) : (
+                        <div className="p-8 text-center text-xs text-slate-500 bg-slate-50 rounded-2xl border border-slate-200">
+                          لطفاً یک کسب‌وکار را از فهرست سمت راست انتخاب کنید.
+                        </div>
+                      )}
                     </div>
                   </div>
                 </div>
               )}
 
-              {/* 4. Stats Tab */}
+              {/* Categories & Tourism Tab */}
+              {activeTab === 'categories' && (
+                <div className="space-y-4">
+                  <h3 className="font-bold text-sm text-slate-900 mb-2">اطلاعات اصناف و جاذبه‌ها</h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {categories.map(cat => (
+                      <div key={cat.id} className="p-3 bg-slate-50 rounded-xl border border-slate-200 flex items-center justify-between">
+                        <span className="font-bold text-xs text-slate-900">{cat.name}</span>
+                        <span className="text-xs text-[#FF8A00] font-mono font-bold">{toPersianDigits(cat.count)} کسب‌وکار</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Stats Tab */}
               {activeTab === 'stats' && (
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-center">
                   <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200">
