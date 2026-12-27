@@ -20,9 +20,28 @@ import { ContactModal } from './components/ContactModal';
 import { Footer } from './components/Footer';
 import { MobileBottomNav } from './components/MobileBottomNav';
 import { ThemeProvider } from './context/ThemeContext';
+import { AdminRoot } from './components/admin/AdminRoot';
+import { api } from './utils/apiClient';
 
 export default function App() {
-  // 1. Core State & Local Persistence
+  // Current route handling for /admin
+  const [currentPath, setCurrentPath] = useState(() => window.location.pathname);
+
+  useEffect(() => {
+    const handlePopState = () => {
+      setCurrentPath(window.location.pathname);
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
+  const navigateTo = (path: string) => {
+    window.history.pushState({}, '', path);
+    setCurrentPath(path);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  // 1. Core State & Real-Time API Sync
   const [businesses, setBusinesses] = useState<Business[]>(() => {
     try {
       const saved = localStorage.getItem('meshgin_bama_businesses');
@@ -37,26 +56,46 @@ export default function App() {
     return INITIAL_BUSINESSES;
   });
 
-  const [pendingBusinesses, setPendingBusinesses] = useState<Business[]>(() => {
-    try {
-      const saved = localStorage.getItem('meshgin_bama_pending');
-      if (saved) return JSON.parse(saved);
-    } catch {}
-    return [];
-  });
+  const [categories, setCategories] = useState<Category[]>(CATEGORIES);
+  const [attractions, setAttractions] = useState<Attraction[]>(ATTRACTIONS);
+  const [pendingCount, setPendingCount] = useState<number>(0);
 
-  // Persist businesses & pending when changed
-  useEffect(() => {
+  // Fetch live businesses, categories, and attractions from backend API
+  const syncWithApi = async () => {
     try {
-      localStorage.setItem('meshgin_bama_businesses', JSON.stringify(businesses));
-    } catch {}
-  }, [businesses]);
+      const [liveBusinesses, liveCategories, liveAttractions, stats] = await Promise.all([
+        api.getBusinesses(),
+        api.getCategories(),
+        api.getAttractions(),
+        api.getStats(),
+      ]);
+
+      if (liveBusinesses && liveBusinesses.length > 0) {
+        setBusinesses(liveBusinesses);
+        try {
+          localStorage.setItem('meshgin_bama_businesses', JSON.stringify(liveBusinesses));
+        } catch {}
+      }
+
+      if (liveCategories && liveCategories.length > 0) {
+        setCategories(liveCategories);
+      }
+
+      if (liveAttractions && liveAttractions.length > 0) {
+        setAttractions(liveAttractions);
+      }
+
+      if (stats) {
+        setPendingCount(stats.pendingCount || 0);
+      }
+    } catch (e) {
+      console.warn('API sync fallback to cached data');
+    }
+  };
 
   useEffect(() => {
-    try {
-      localStorage.setItem('meshgin_bama_pending', JSON.stringify(pendingBusinesses));
-    } catch {}
-  }, [pendingBusinesses]);
+    syncWithApi();
+  }, []);
 
   // 2. Navigation & Filter State
   const [selectedCategorySlug, setSelectedCategorySlug] = useState<string>('all');
@@ -110,31 +149,36 @@ export default function App() {
   };
 
   // 7. Business Registration & Admin Handlers
-  const handleSubmitRegistration = (newBusiness: Business) => {
-    setPendingBusinesses(prev => [newBusiness, ...prev]);
-  };
-
-  const handleApproveBusiness = (id: string) => {
-    const toApprove = pendingBusinesses.find(b => b.id === id);
-    if (toApprove) {
-      const approved: Business = { ...toApprove, status: 'approved', isVerified: true };
-      setBusinesses(prev => [approved, ...prev]);
-      setPendingBusinesses(prev => prev.filter(b => b.id !== id));
+  const handleSubmitRegistration = async (newBusiness: Business) => {
+    try {
+      await api.createBusiness(newBusiness);
+      syncWithApi();
+    } catch {
+      setBusinesses(prev => [newBusiness, ...prev]);
     }
   };
 
-  const handleRejectBusiness = (id: string) => {
-    setPendingBusinesses(prev => prev.filter(b => b.id !== id));
+  const handleApproveBusiness = async (id: string) => {
+    await api.updateBusinessStatus(id, 'approved', true);
+    syncWithApi();
   };
 
-  const handleDeleteBusiness = (id: string) => {
-    setBusinesses(prev => prev.filter(b => b.id !== id));
+  const handleRejectBusiness = async (id: string) => {
+    await api.updateBusinessStatus(id, 'rejected');
+    syncWithApi();
   };
 
-  const handleToggleVerified = (id: string) => {
-    setBusinesses(prev =>
-      prev.map(b => (b.id === id ? { ...b, isVerified: !b.isVerified } : b))
-    );
+  const handleDeleteBusiness = async (id: string) => {
+    await api.deleteBusiness(id);
+    syncWithApi();
+  };
+
+  const handleToggleVerified = async (id: string) => {
+    const biz = businesses.find(b => b.id === id);
+    if (biz) {
+      await api.updateBusinessStatus(id, biz.status, !biz.isVerified);
+      syncWithApi();
+    }
   };
 
   const handleToggleSampleData = (id: string) => {
@@ -143,14 +187,25 @@ export default function App() {
     );
   };
 
-  const handleUpdateCoordinates = (id: string, lat: number, lng: number) => {
-    setBusinesses(prev =>
-      prev.map(b => (b.id === id ? { ...b, lat, lng } : b))
-    );
+  const handleUpdateCoordinates = async (id: string, lat: number, lng: number) => {
+    await api.updateBusinessCoordinates(id, lat, lng);
+    syncWithApi();
   };
 
   // Filtered dataset for display
   const searchedBusinesses = searchBusinesses(businesses, searchQuery, selectedCategorySlug);
+
+  // Dedicated /admin CMS route
+  if (currentPath === '/admin') {
+    return (
+      <ThemeProvider>
+        <AdminRoot
+          onReturnToSite={() => navigateTo('/')}
+          onDataModified={syncWithApi}
+        />
+      </ThemeProvider>
+    );
+  }
 
   return (
     <ThemeProvider>
@@ -160,10 +215,10 @@ export default function App() {
           activeSection={activeSection}
           onNavigate={scrollToSection}
           onOpenRegister={() => setIsRegisterOpen(true)}
-          onOpenAdmin={() => setIsAdminOpen(true)}
+          onOpenAdmin={() => navigateTo('/admin')}
           onOpenAbout={() => setIsAboutOpen(true)}
           onOpenContact={() => setIsContactOpen(true)}
-          pendingApprovalsCount={pendingBusinesses.length}
+          pendingApprovalsCount={pendingCount}
         />
 
         {/* 2. Real-Time City Live Bar (Weather, Shamsi Calendar, Prayer Times) */}
@@ -172,7 +227,7 @@ export default function App() {
         <main className="flex-1 w-full max-w-full overflow-x-hidden">
           {/* 3. Hero Section with Real Intelligent Search Engine */}
           <Hero
-            categories={CATEGORIES}
+            categories={categories}
             businesses={businesses}
             onSelectBusiness={(biz) => setSelectedBusiness(biz)}
             onSearchSubmit={handleSearchSubmit}
@@ -182,7 +237,7 @@ export default function App() {
 
           {/* 4. 20 Official Business Categories Grid */}
           <CategoryGrid
-            categories={CATEGORIES}
+            categories={categories}
             selectedCategory={selectedCategorySlug}
             onSelectCategory={handleSelectCategory}
           />
@@ -191,7 +246,7 @@ export default function App() {
           {(searchQuery || selectedCategorySlug !== 'all') && (
             <BusinessList
               businesses={searchedBusinesses}
-              categories={CATEGORIES}
+              categories={categories}
               selectedCategorySlug={selectedCategorySlug}
               onSelectCategorySlug={setSelectedCategorySlug}
               searchQuery={searchQuery}
@@ -204,7 +259,7 @@ export default function App() {
           {/* 6. Tourism Showcase (Rendered when tourism section is active) */}
           {activeSection === 'tourism' && (
             <TourismShowcase
-              attractions={ATTRACTIONS}
+              attractions={attractions}
               onOpenLocationOnMap={handleOpenMapLocation}
             />
           )}
@@ -212,7 +267,7 @@ export default function App() {
           {/* 7. Interactive OpenStreetMap & Leaflet Map */}
           <MeshginMap
             businesses={businesses}
-            attractions={ATTRACTIONS}
+            attractions={attractions}
             focusedLocation={focusedLocation}
             onSelectBusiness={(biz) => setSelectedBusiness(biz)}
           />
@@ -236,7 +291,7 @@ export default function App() {
         <BusinessRegisterModal
           isOpen={isRegisterOpen}
           onClose={() => setIsRegisterOpen(false)}
-          categories={CATEGORIES}
+          categories={categories}
           onSubmitRegistration={handleSubmitRegistration}
         />
 
@@ -244,9 +299,9 @@ export default function App() {
           isOpen={isAdminOpen}
           onClose={() => setIsAdminOpen(false)}
           businesses={businesses}
-          pendingBusinesses={pendingBusinesses}
-          categories={CATEGORIES}
-          attractions={ATTRACTIONS}
+          pendingBusinesses={[]}
+          categories={categories}
+          attractions={attractions}
           onApproveBusiness={handleApproveBusiness}
           onRejectBusiness={handleRejectBusiness}
           onDeleteBusiness={handleDeleteBusiness}
