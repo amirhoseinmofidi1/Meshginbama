@@ -5,11 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "tsx server.ts",
-    "build:worker": "esbuild server/worker.ts --bundle --platform=neutral --format=esm --outfile=public/_worker.js --external:node:* --external:cloudflare:*",
-    "build": "npm run build:worker && vite build",
+    "build": "vite build",
     "start": "tsx server.ts",
     "preview": "vite preview",
-    "clean": "rm -rf dist server.js",
+    "clean": "rm -rf dist",
     "lint": "tsc --noEmit"
   },
   "dependencies": {
