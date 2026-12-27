@@ -525,7 +525,21 @@ export async function handleCoreApi(request: Request, env?: any): Promise<Respon
     }
 
     if (category && category !== 'all') {
-      list = list.filter((b) => b.categoryId === category || b.categorySlug === category);
+      const targetCat = db.categories.find(
+        (c) => c.id === category || c.slug === category || c.name === category
+      );
+      if (targetCat) {
+        list = list.filter(
+          (b) =>
+            b.categoryId === targetCat.id ||
+            b.categoryId === targetCat.slug ||
+            b.categorySlug === targetCat.slug ||
+            b.categoryId === category ||
+            b.categoryName === targetCat.name
+        );
+      } else {
+        list = list.filter((b) => b.categoryId === category || b.categorySlug === category);
+      }
     }
 
     if (status) {
@@ -814,7 +828,17 @@ export async function handleCoreApi(request: Request, env?: any): Promise<Respon
   // ROUTE: GET /api/categories
   // ----------------------------------------------------
   if (pathname === '/api/categories' && method === 'GET') {
-    const list = db.categories.filter((c) => !c.isDeleted);
+    const list = db.categories.filter((c) => !c.isDeleted).map((c) => {
+      const activeCount = db.businesses.filter(
+        (b) =>
+          !b.isDeleted &&
+          (b.categoryId === c.id ||
+           b.categoryId === c.slug ||
+           b.categorySlug === c.slug ||
+           b.categoryName === c.name)
+      ).length;
+      return { ...c, count: activeCount };
+    });
     return json({ success: true, count: list.length, categories: list });
   }
 

@@ -1,4 +1,5 @@
 import { Business } from '../types';
+import { CATEGORIES } from '../data/categories';
 
 /**
  * Normalizes Persian and Arabic text for intelligent typo-tolerant search
@@ -113,7 +114,18 @@ export function searchBusinesses(
   let list = businesses;
 
   if (selectedCategorySlug && selectedCategorySlug !== 'all') {
-    list = list.filter(b => b.categoryId === selectedCategorySlug || b.slug.includes(selectedCategorySlug));
+    const targetCat = CATEGORIES.find(c => c.slug === selectedCategorySlug || c.id === selectedCategorySlug || c.name === selectedCategorySlug);
+    const targetId = targetCat ? targetCat.id : selectedCategorySlug;
+    const targetSlug = targetCat ? targetCat.slug : selectedCategorySlug;
+    const targetName = targetCat ? targetCat.name : '';
+
+    list = list.filter(b => 
+      b.categoryId === targetId ||
+      b.categoryId === targetSlug ||
+      b.categoryId === selectedCategorySlug ||
+      b.categorySlug === targetSlug ||
+      (targetName && b.categoryName === targetName)
+    );
   }
 
   const rawNormalizedQuery = normalizePersianText(query);

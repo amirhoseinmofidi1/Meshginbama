@@ -13,6 +13,7 @@ export interface Business {
   name: string;
   categoryId: string;
   categoryName: string;
+  categorySlug?: string;
   managerName?: string;
   phone: string;
   secondaryPhone?: string;
