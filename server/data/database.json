@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "lastUpdated": "2026-12-27T11:40:57.382Z",
+  "lastUpdated": "2026-12-27T12:01:43.678Z",
   "users": [
     {
       "id": "usr-admin-1",
@@ -11,7 +11,7 @@
       "passwordHash": "f8e5163b538696f0315a28f9271608c8f78695ea2942a6ad0324b243f4424d4e45457f91306ae5cdd0730741504406d29a51dbef08d60668bb8a35ecfaeb7761",
       "salt": "edbaf76a3d9f9a7b60ef074b06a04aa9",
       "createdAt": "2026-12-26T09:29:32.097Z",
-      "lastLoginAt": "2026-12-27T11:40:57.324Z",
+      "lastLoginAt": "2026-12-27T12:01:43.678Z",
       "isActive": true
     }
   ],
@@ -45,6 +45,36 @@
       "expiresAt": "2027-01-03T11:40:57.322Z",
       "ip": "127.0.0.1",
       "userAgent": "node"
+    },
+    {
+      "token": "411c2f832fa2f74c8eb2206523e3230b4997cb5fae447c232229b30ef7b0a4f8",
+      "userId": "usr-admin-1",
+      "username": "admin",
+      "role": "superadmin",
+      "createdAt": "2026-12-27T11:56:46.555Z",
+      "expiresAt": "2027-01-03T11:56:46.555Z",
+      "ip": "127.0.0.1",
+      "userAgent": "curl/7.88.1"
+    },
+    {
+      "token": "8383361c059d4a11ba39b545a9465446ea52f3321fb94b5c99fcab8f3115838f",
+      "userId": "usr-admin-1",
+      "username": "admin",
+      "role": "superadmin",
+      "createdAt": "2026-12-27T11:59:14.150Z",
+      "expiresAt": "2027-01-03T11:59:14.150Z",
+      "ip": "unknown",
+      "userAgent": "unknown"
+    },
+    {
+      "token": "60ec2af378dc4840bf3d1432535440042b70db07c4af47318943ca993eea3da0",
+      "userId": "usr-admin-1",
+      "username": "admin",
+      "role": "superadmin",
+      "createdAt": "2026-12-27T12:01:43.678Z",
+      "expiresAt": "2027-01-03T12:01:43.678Z",
+      "ip": "unknown",
+      "userAgent": "unknown"
     }
   ],
   "businesses": [
@@ -1069,6 +1099,46 @@
     }
   ],
   "auditLogs": [
+    {
+      "id": "log-1798372903678",
+      "userId": "usr-admin-1",
+      "username": "admin",
+      "action": "LOGIN_SUCCESS",
+      "entityType": "auth",
+      "details": "ورود موفق به پنل مدیریت مشگین‌باما",
+      "ip": "unknown",
+      "timestamp": "2026-12-27T12:01:43.678Z"
+    },
+    {
+      "id": "log-1798372754150",
+      "userId": "usr-admin-1",
+      "username": "admin",
+      "action": "LOGIN_SUCCESS",
+      "entityType": "auth",
+      "details": "ورود موفق به پنل مدیریت مشگین‌باما",
+      "ip": "unknown",
+      "timestamp": "2026-12-27T11:59:14.150Z"
+    },
+    {
+      "id": "log-1798372754066",
+      "userId": "usr-admin-1",
+      "username": "admin",
+      "action": "LOGIN_FAILED",
+      "entityType": "auth",
+      "details": "تلاش ناموفق برای ورود به سیستم از IP: unknown",
+      "ip": "unknown",
+      "timestamp": "2026-12-27T11:59:14.066Z"
+    },
+    {
+      "userId": "usr-admin-1",
+      "username": "admin",
+      "action": "LOGIN_SUCCESS",
+      "entityType": "auth",
+      "details": "ورود موفق به پنل مدیریت مشگین‌باما",
+      "ip": "127.0.0.1",
+      "id": "log-1798372606557-4qpo",
+      "timestamp": "2026-12-27T11:56:46.557Z"
+    },
     {
       "userId": "usr-admin-1",
       "username": "admin",

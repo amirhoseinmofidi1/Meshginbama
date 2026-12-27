@@ -3,10 +3,35 @@ import http from 'http';
 import path from 'path';
 import fs from 'fs';
 import { fileURLToPath } from 'url';
-import { apiRouter } from './server/routes';
+import { handleCoreApi } from './server/core-api';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+
+async function handleExpressApi(req: express.Request, res: express.Response) {
+  try {
+    const fullUrl = `${req.protocol}://${req.get('host') || 'localhost'}${req.originalUrl}`;
+    const headers = new Headers();
+    for (const [k, v] of Object.entries(req.headers)) {
+      if (v) headers.set(k, Array.isArray(v) ? v.join(', ') : v);
+    }
+    const hasBody = req.method !== 'GET' && req.method !== 'HEAD';
+    const body = hasBody && req.body && Object.keys(req.body).length > 0 ? JSON.stringify(req.body) : undefined;
+    const webReq = new Request(fullUrl, {
+      method: req.method,
+      headers,
+      body,
+    });
+    const webRes = await handleCoreApi(webReq);
+    res.status(webRes.status);
+    webRes.headers.forEach((val, key) => res.setHeader(key, val));
+    const text = await webRes.text();
+    res.send(text);
+  } catch (err: any) {
+    console.error('[MeshginBama Server] API Error:', err);
+    res.status(500).json({ success: false, error: 'خطای داخلی سرور' });
+  }
+}
 
 async function startServer() {
   const app = express();
@@ -25,8 +50,9 @@ async function startServer() {
   }
   app.use('/uploads', express.static(uploadsDir));
 
-  // Mount API router under /api
-  app.use('/api', apiRouter);
+  // Mount Universal Core API handler under /api
+  app.all('/api', handleExpressApi);
+  app.all('/api/*', handleExpressApi);
 
   // Vite middleware in dev or static files in prod
   if (!isProd) {

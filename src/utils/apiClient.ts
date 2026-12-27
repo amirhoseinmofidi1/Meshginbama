@@ -59,10 +59,27 @@ export interface MediaItem {
 }
 
 class ApiClient {
+  private getApiBaseUrl(): string {
+    try {
+      const envUrl = (import.meta as any).env?.VITE_API_URL;
+      if (envUrl && typeof envUrl === 'string' && envUrl.trim() !== '') {
+        return envUrl.trim().replace(/\/+$/, '');
+      }
+    } catch {}
+    return '';
+  }
+
+  public resolveUrl(path: string): string {
+    const base = this.getApiBaseUrl();
+    const cleanPath = path.startsWith('/') ? path : `/${path}`;
+    return base ? `${base}${cleanPath}` : cleanPath;
+  }
+
   private getHeaders(customHeaders: Record<string, string> = {}): Record<string, string> {
     const token = this.getToken();
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
+      Accept: 'application/json',
       ...customHeaders,
     };
     if (token) {
@@ -102,44 +119,84 @@ class ApiClient {
     } catch {}
   }
 
-  // ================= AUTH =================
-  public async login(username: string, password: string): Promise<{ success: boolean; token?: string; user?: AdminUser; error?: string }> {
+  /**
+   * Helper to execute fetch and parse JSON safely, catching HTML response traps
+   */
+  private async safeFetch(path: string, options: RequestInit = {}): Promise<{ ok: boolean; status: number; data?: any; error?: string }> {
     try {
-      const res = await fetch('/api/auth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username, password }),
-      });
-      const data = await res.json();
-      if (res.ok && data.success) {
-        this.setSession(data.token, data.user);
-        return { success: true, token: data.token, user: data.user };
+      const url = this.resolveUrl(path);
+      const res = await fetch(url, options);
+      const contentType = res.headers.get('content-type') || '';
+
+      // Check if response is HTML instead of JSON (common issue with SPA fallbacks on missing worker/backend)
+      if (contentType.includes('text/html')) {
+        return {
+          ok: false,
+          status: res.status,
+          error: 'پاسخ دریافتی از سرور به‌جای JSON از نوع HTML است. احتمالاً درخواست API توسط صفحه اصلی رهگیری شده است.',
+        };
       }
-      return { success: false, error: data.error || 'خطا در ورود به سیستم.' };
+
+      if (!contentType.includes('application/json')) {
+        return {
+          ok: false,
+          status: res.status,
+          error: `فرمت پاسخ سرور غیرمنتظره است (کد وضعیت: ${res.status}).`,
+        };
+      }
+
+      const data = await res.json();
+      return {
+        ok: res.ok,
+        status: res.status,
+        data,
+        error: !res.ok ? (data?.error || `خطای سرور (${res.status})`) : undefined,
+      };
     } catch (err: any) {
-      return { success: false, error: 'عدم برقراری ارتباط با سرور.' };
+      return {
+        ok: false,
+        status: 0,
+        error: err?.message?.includes('Failed to fetch')
+          ? 'عدم برقراری ارتباط با سرور (خطای شبکه یا اتصال اینترنت).'
+          : (err?.message || 'عدم برقراری ارتباط با سرور.'),
+      };
     }
   }
 
-  public async getMe(): Promise<AdminUser | null> {
-    try {
-      const res = await fetch('/api/auth/me', {
-        headers: this.getHeaders(),
-      });
-      if (res.ok) {
-        const data = await res.json();
-        return data.user;
-      }
-      this.clearSession();
-      return null;
-    } catch {
-      return null;
+  // ================= AUTH =================
+  public async login(username: string, password: string): Promise<{ success: boolean; token?: string; user?: AdminUser; error?: string }> {
+    const res = await this.safeFetch('/api/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({ username, password }),
+    });
+
+    if (res.ok && res.data?.success) {
+      this.setSession(res.data.token, res.data.user);
+      return { success: true, token: res.data.token, user: res.data.user };
     }
+
+    return {
+      success: false,
+      error: res.data?.error || res.error || 'خطا در ورود به سیستم.',
+    };
+  }
+
+  public async getMe(): Promise<AdminUser | null> {
+    const res = await this.safeFetch('/api/auth/me', {
+      headers: this.getHeaders(),
+    });
+
+    if (res.ok && res.data?.user) {
+      return res.data.user;
+    }
+    this.clearSession();
+    return null;
   }
 
   public async logout(): Promise<boolean> {
     try {
-      await fetch('/api/auth/logout', {
+      await this.safeFetch('/api/auth/logout', {
         method: 'POST',
         headers: this.getHeaders(),
       });
@@ -149,247 +206,244 @@ class ApiClient {
   }
 
   public async changePassword(currentPassword: string, newPassword: string): Promise<{ success: boolean; message?: string; error?: string }> {
-    try {
-      const res = await fetch('/api/auth/change-password', {
-        method: 'POST',
-        headers: this.getHeaders(),
-        body: JSON.stringify({ currentPassword, newPassword }),
-      });
-      const data = await res.json();
-      if (res.ok && data.success) {
-        return { success: true, message: data.message };
-      }
-      return { success: false, error: data.error || 'خطا در تغییر رمز عبور.' };
-    } catch {
-      return { success: false, error: 'عدم برقراری ارتباط با سرور.' };
+    const res = await this.safeFetch('/api/auth/change-password', {
+      method: 'POST',
+      headers: this.getHeaders(),
+      body: JSON.stringify({ currentPassword, newPassword }),
+    });
+
+    if (res.ok && res.data?.success) {
+      return { success: true, message: res.data.message };
     }
+    return { success: false, error: res.data?.error || res.error || 'خطا در تغییر رمز عبور.' };
   }
 
   // ================= HEALTH =================
   public async checkHealth(): Promise<any> {
-    try {
-      const res = await fetch('/api/health');
-      return await res.json();
-    } catch {
-      return { status: 'offline' };
+    const res = await this.safeFetch('/api/health');
+    if (res.ok && res.data) {
+      return res.data;
     }
+    return { status: 'offline', error: res.error };
   }
 
   // ================= BUSINESSES =================
   public async getBusinesses(params?: { category?: string; search?: string; status?: string; includeDeleted?: boolean }): Promise<Business[]> {
-    try {
-      const url = new URL('/api/businesses', window.location.origin);
-      if (params?.category) url.searchParams.set('category', params.category);
-      if (params?.search) url.searchParams.set('search', params.search);
-      if (params?.status) url.searchParams.set('status', params.status);
-      if (params?.includeDeleted) url.searchParams.set('includeDeleted', 'true');
+    const base = this.getApiBaseUrl();
+    const url = new URL(base ? `${base}/api/businesses` : '/api/businesses', window.location.origin);
+    if (params?.category) url.searchParams.set('category', params.category);
+    if (params?.search) url.searchParams.set('search', params.search);
+    if (params?.status) url.searchParams.set('status', params.status);
+    if (params?.includeDeleted) url.searchParams.set('includeDeleted', 'true');
 
-      const res = await fetch(url.toString(), { headers: this.getHeaders() });
-      if (res.ok) {
-        const data = await res.json();
-        return data.businesses || [];
-      }
-      return [];
-    } catch {
-      return [];
+    const res = await this.safeFetch(url.pathname + url.search, { headers: this.getHeaders() });
+    if (res.ok && res.data?.businesses) {
+      return res.data.businesses;
     }
+    return [];
   }
 
   public async createBusiness(biz: Partial<Business>): Promise<{ success: boolean; business?: Business; error?: string; message?: string }> {
-    try {
-      const res = await fetch('/api/businesses', {
-        method: 'POST',
-        headers: this.getHeaders(),
-        body: JSON.stringify(biz),
-      });
-      const data = await res.json();
-      return data;
-    } catch {
-      return { success: false, error: 'عدم برقراری ارتباط با سرور.' };
+    const res = await this.safeFetch('/api/businesses', {
+      method: 'POST',
+      headers: this.getHeaders(),
+      body: JSON.stringify(biz),
+    });
+
+    if (res.ok && res.data?.success) {
+      return res.data;
     }
+    return { success: false, error: res.data?.error || res.error || 'خطا در ثبت کسب‌وکار.' };
   }
 
   public async updateBusiness(id: string, updates: Partial<Business>): Promise<{ success: boolean; business?: Business; error?: string }> {
-    try {
-      const res = await fetch(`/api/businesses/${id}`, {
-        method: 'PUT',
-        headers: this.getHeaders(),
-        body: JSON.stringify(updates),
-      });
-      const data = await res.json();
-      return data;
-    } catch {
-      return { success: false, error: 'عدم برقراری ارتباط با سرور.' };
+    const res = await this.safeFetch(`/api/businesses/${id}`, {
+      method: 'PUT',
+      headers: this.getHeaders(),
+      body: JSON.stringify(updates),
+    });
+
+    if (res.ok && res.data?.success) {
+      return res.data;
     }
+    return { success: false, error: res.data?.error || res.error || 'خطا در به‌روزرسانی کسب‌وکار.' };
   }
 
   public async deleteBusiness(id: string): Promise<boolean> {
-    try {
-      const res = await fetch(`/api/businesses/${id}`, {
-        method: 'DELETE',
-        headers: this.getHeaders(),
-      });
-      return res.ok;
-    } catch {
-      return false;
-    }
+    const res = await this.safeFetch(`/api/businesses/${id}`, {
+      method: 'DELETE',
+      headers: this.getHeaders(),
+    });
+    return res.ok;
   }
 
   public async restoreBusiness(id: string): Promise<boolean> {
-    try {
-      const res = await fetch(`/api/businesses/${id}/restore`, {
-        method: 'POST',
-        headers: this.getHeaders(),
-      });
-      return res.ok;
-    } catch {
-      return false;
-    }
+    const res = await this.safeFetch(`/api/businesses/${id}/restore`, {
+      method: 'POST',
+      headers: this.getHeaders(),
+    });
+    return res.ok;
   }
 
   public async updateBusinessStatus(id: string, status: string, isVerified?: boolean): Promise<boolean> {
-    try {
-      const res = await fetch(`/api/businesses/${id}/status`, {
-        method: 'PATCH',
-        headers: this.getHeaders(),
-        body: JSON.stringify({ status, isVerified }),
-      });
-      return res.ok;
-    } catch {
-      return false;
-    }
+    const res = await this.safeFetch(`/api/businesses/${id}/status`, {
+      method: 'PATCH',
+      headers: this.getHeaders(),
+      body: JSON.stringify({ status, isVerified }),
+    });
+    return res.ok;
   }
 
   public async updateBusinessCoordinates(id: string, lat: number, lng: number): Promise<boolean> {
-    try {
-      const res = await fetch(`/api/businesses/${id}/coordinates`, {
-        method: 'PATCH',
-        headers: this.getHeaders(),
-        body: JSON.stringify({ lat, lng }),
-      });
-      return res.ok;
-    } catch {
-      return false;
-    }
+    const res = await this.safeFetch(`/api/businesses/${id}/coordinates`, {
+      method: 'PATCH',
+      headers: this.getHeaders(),
+      body: JSON.stringify({ lat, lng }),
+    });
+    return res.ok;
   }
 
   // ================= CATEGORIES =================
   public async getCategories(): Promise<Category[]> {
-    try {
-      const res = await fetch('/api/categories', { headers: this.getHeaders() });
-      if (res.ok) {
-        const data = await res.json();
-        return data.categories || [];
-      }
-      return [];
-    } catch {
-      return [];
+    const res = await this.safeFetch('/api/categories', { headers: this.getHeaders() });
+    if (res.ok && res.data?.categories) {
+      return res.data.categories;
     }
+    return [];
   }
 
   public async createCategory(cat: Partial<Category>): Promise<boolean> {
-    try {
-      const res = await fetch('/api/categories', {
-        method: 'POST',
-        headers: this.getHeaders(),
-        body: JSON.stringify(cat),
-      });
-      return res.ok;
-    } catch {
-      return false;
-    }
+    const res = await this.safeFetch('/api/categories', {
+      method: 'POST',
+      headers: this.getHeaders(),
+      body: JSON.stringify(cat),
+    });
+    return res.ok;
   }
 
   public async updateCategory(id: string, updates: Partial<Category>): Promise<boolean> {
-    try {
-      const res = await fetch(`/api/categories/${id}`, {
-        method: 'PUT',
-        headers: this.getHeaders(),
-        body: JSON.stringify(updates),
-      });
-      return res.ok;
-    } catch {
-      return false;
-    }
+    const res = await this.safeFetch(`/api/categories/${id}`, {
+      method: 'PUT',
+      headers: this.getHeaders(),
+      body: JSON.stringify(updates),
+    });
+    return res.ok;
   }
 
   // ================= ATTRACTIONS =================
   public async getAttractions(): Promise<Attraction[]> {
-    try {
-      const res = await fetch('/api/attractions', { headers: this.getHeaders() });
-      if (res.ok) {
-        const data = await res.json();
-        return data.attractions || [];
-      }
-      return [];
-    } catch {
-      return [];
+    const res = await this.safeFetch('/api/attractions', { headers: this.getHeaders() });
+    if (res.ok && res.data?.attractions) {
+      return res.data.attractions;
     }
+    return [];
   }
 
   public async createAttraction(attr: Partial<Attraction>): Promise<boolean> {
-    try {
-      const res = await fetch('/api/attractions', {
-        method: 'POST',
-        headers: this.getHeaders(),
-        body: JSON.stringify(attr),
-      });
-      return res.ok;
-    } catch {
-      return false;
-    }
+    const res = await this.safeFetch('/api/attractions', {
+      method: 'POST',
+      headers: this.getHeaders(),
+      body: JSON.stringify(attr),
+    });
+    return res.ok;
   }
 
   public async updateAttraction(id: string, updates: Partial<Attraction>): Promise<boolean> {
-    try {
-      const res = await fetch(`/api/attractions/${id}`, {
-        method: 'PUT',
-        headers: this.getHeaders(),
-        body: JSON.stringify(updates),
-      });
-      return res.ok;
-    } catch {
-      return false;
-    }
+    const res = await this.safeFetch(`/api/attractions/${id}`, {
+      method: 'PUT',
+      headers: this.getHeaders(),
+      body: JSON.stringify(updates),
+    });
+    return res.ok;
   }
 
   public async deleteAttraction(id: string): Promise<boolean> {
-    try {
-      const res = await fetch(`/api/attractions/${id}`, {
-        method: 'DELETE',
-        headers: this.getHeaders(),
-      });
-      return res.ok;
-    } catch {
-      return false;
+    const res = await this.safeFetch(`/api/attractions/${id}`, {
+      method: 'DELETE',
+      headers: this.getHeaders(),
+    });
+    return res.ok;
+  }
+
+  // ================= PAGES =================
+  public async getPages(): Promise<CmsPage[]> {
+    const res = await this.safeFetch('/api/pages', { headers: this.getHeaders() });
+    if (res.ok && res.data?.pages) {
+      return res.data.pages;
     }
+    return [];
+  }
+
+  public async getPageBySlug(slug: string): Promise<CmsPage | null> {
+    const res = await this.safeFetch(`/api/pages/${slug}`, { headers: this.getHeaders() });
+    if (res.ok && res.data?.page) {
+      return res.data.page;
+    }
+    return null;
+  }
+
+  public async createPage(page: Partial<CmsPage>): Promise<boolean> {
+    const res = await this.safeFetch('/api/pages', {
+      method: 'POST',
+      headers: this.getHeaders(),
+      body: JSON.stringify(page),
+    });
+    return res.ok;
+  }
+
+  public async updatePage(id: string, updates: Partial<CmsPage>): Promise<boolean> {
+    const res = await this.safeFetch(`/api/pages/${id}`, {
+      method: 'PUT',
+      headers: this.getHeaders(),
+      body: JSON.stringify(updates),
+    });
+    return res.ok;
+  }
+
+  // ================= MEDIA =================
+  public async getMedia(): Promise<MediaItem[]> {
+    const res = await this.safeFetch('/api/media', { headers: this.getHeaders() });
+    if (res.ok && res.data?.media) {
+      return res.data.media;
+    }
+    return [];
+  }
+
+  public async uploadMedia(fileData: { filename: string; dataBase64: string; mimeType: string; altText?: string }): Promise<{ success: boolean; media?: MediaItem; error?: string }> {
+    const res = await this.safeFetch('/api/media/upload', {
+      method: 'POST',
+      headers: this.getHeaders(),
+      body: JSON.stringify(fileData),
+    });
+    if (res.ok && res.data?.media) {
+      return { success: true, media: res.data.media };
+    }
+    return { success: false, error: res.data?.error || res.error || 'خطا در آپلود رسانه.' };
+  }
+
+  public async deleteMedia(id: string): Promise<boolean> {
+    const res = await this.safeFetch(`/api/media/${id}`, {
+      method: 'DELETE',
+      headers: this.getHeaders(),
+    });
+    return res.ok;
   }
 
   // ================= STATS & LOGS =================
   public async getStats(): Promise<ApiStats | null> {
-    try {
-      const res = await fetch('/api/stats', { headers: this.getHeaders() });
-      if (res.ok) {
-        const data = await res.json();
-        return data.stats;
-      }
-      return null;
-    } catch {
-      return null;
+    const res = await this.safeFetch('/api/stats', { headers: this.getHeaders() });
+    if (res.ok && res.data?.stats) {
+      return res.data.stats;
     }
+    return null;
   }
 
   public async getAuditLogs(limit = 50): Promise<AuditLog[]> {
-    try {
-      const res = await fetch(`/api/audit-logs?limit=${limit}`, { headers: this.getHeaders() });
-      if (res.ok) {
-        const data = await res.json();
-        return data.logs || [];
-      }
-      return [];
-    } catch {
-      return [];
+    const res = await this.safeFetch(`/api/audit-logs?limit=${limit}`, { headers: this.getHeaders() });
+    if (res.ok && res.data?.logs) {
+      return res.data.logs;
     }
+    return [];
   }
 }
 

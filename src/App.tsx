@@ -8,7 +8,7 @@ import { searchBusinesses } from './utils/searchHelper';
 import { Header } from './components/Header';
 import { CityLiveBar } from './components/CityLiveBar';
 import { Hero } from './components/Hero';
-import { CategoryGrid } from './components/CategoryGrid';
+import { CategoriesSlider } from './components/CategoriesSlider';
 import { BusinessList } from './components/BusinessList';
 import { TourismShowcase } from './components/TourismShowcase';
 import { MeshginMap } from './components/MeshginMap';
@@ -235,8 +235,8 @@ export default function App() {
             initialCategory={selectedCategorySlug}
           />
 
-          {/* 4. 20 Official Business Categories Grid */}
-          <CategoryGrid
+          {/* 4. Horizontal Categories Slider */}
+          <CategoriesSlider
             categories={categories}
             selectedCategory={selectedCategorySlug}
             onSelectCategory={handleSelectCategory}

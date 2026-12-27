@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "lastUpdated": "2026-12-27T11:40:57.382Z",
+  "lastUpdated": "2026-12-27T11:56:46.557Z",
   "users": [
     {
       "id": "usr-admin-1",
@@ -11,7 +11,7 @@
       "passwordHash": "f8e5163b538696f0315a28f9271608c8f78695ea2942a6ad0324b243f4424d4e45457f91306ae5cdd0730741504406d29a51dbef08d60668bb8a35ecfaeb7761",
       "salt": "edbaf76a3d9f9a7b60ef074b06a04aa9",
       "createdAt": "2026-12-26T09:29:32.097Z",
-      "lastLoginAt": "2026-12-27T11:40:57.324Z",
+      "lastLoginAt": "2026-12-27T11:56:46.556Z",
       "isActive": true
     }
   ],
@@ -45,6 +45,16 @@
       "expiresAt": "2027-01-03T11:40:57.322Z",
       "ip": "127.0.0.1",
       "userAgent": "node"
+    },
+    {
+      "token": "411c2f832fa2f74c8eb2206523e3230b4997cb5fae447c232229b30ef7b0a4f8",
+      "userId": "usr-admin-1",
+      "username": "admin",
+      "role": "superadmin",
+      "createdAt": "2026-12-27T11:56:46.555Z",
+      "expiresAt": "2027-01-03T11:56:46.555Z",
+      "ip": "127.0.0.1",
+      "userAgent": "curl/7.88.1"
     }
   ],
   "businesses": [
@@ -1069,6 +1079,16 @@
     }
   ],
   "auditLogs": [
+    {
+      "userId": "usr-admin-1",
+      "username": "admin",
+      "action": "LOGIN_SUCCESS",
+      "entityType": "auth",
+      "details": "ورود موفق به پنل مدیریت مشگین‌باما",
+      "ip": "127.0.0.1",
+      "id": "log-1798372606557-4qpo",
+      "timestamp": "2026-12-27T11:56:46.557Z"
+    },
     {
       "userId": "usr-admin-1",
       "username": "admin",
