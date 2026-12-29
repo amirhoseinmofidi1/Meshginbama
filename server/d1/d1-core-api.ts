@@ -638,11 +638,10 @@ export async function handleD1CoreApi(request: Request, env: any): Promise<Respo
     if (Array.isArray(body.gallery) && body.gallery.length > 0) {
       for (let i = 0; i < body.gallery.length; i++) {
         const urlStr = body.gallery[i];
-        const r2Key = urlStr.startsWith('/media/') ? urlStr.replace(/^\/media\//, '') : null;
         await env.DB.prepare(`
           INSERT INTO business_media (id, business_id, r2_key, url, sort_order, created_at)
           VALUES (?, ?, ?, ?, ?, ?);
-        `).bind(`bm-${newId}-${i + 1}`, newId, r2Key, urlStr, i + 1, nowIso).run();
+        `).bind(`bm-${newId}-${i + 1}`, newId, null, urlStr, i + 1, nowIso).run();
       }
     }
 
@@ -735,36 +734,13 @@ export async function handleD1CoreApi(request: Request, env: any): Promise<Respo
 
     // Update Gallery in business_media (SSOT)
     if (Array.isArray(body.gallery)) {
-      // Fetch old media
-      const { results: oldMedia } = await env.DB.prepare(`SELECT * FROM business_media WHERE business_id = ?;`).bind(id).all();
-      const newUrls = new Set(body.gallery);
-
-      // Delete removed images from R2
-      if (env.MEDIA_BUCKET && oldMedia) {
-        for (const item of oldMedia) {
-          if (!newUrls.has(item.url) && item.r2_key) {
-            try {
-              await env.MEDIA_BUCKET.delete(item.r2_key);
-            } catch (delErr) {
-              // Log into pending_media_deletions for retry
-              await env.DB.prepare(`
-                INSERT INTO pending_media_deletions (id, r2_key, created_at, retry_count, last_error)
-                VALUES (?, ?, unixepoch(), 1, ?);
-              `).bind(`pmd-${Date.now()}`, item.r2_key, String(delErr)).run();
-            }
-          }
-        }
-      }
-
-      // Re-insert business_media
       await env.DB.prepare(`DELETE FROM business_media WHERE business_id = ?;`).bind(id).run();
       for (let i = 0; i < body.gallery.length; i++) {
         const urlStr = body.gallery[i];
-        const r2Key = urlStr.startsWith('/media/') ? urlStr.replace(/^\/media\//, '') : null;
         await env.DB.prepare(`
           INSERT INTO business_media (id, business_id, r2_key, url, sort_order, created_at)
           VALUES (?, ?, ?, ?, ?, ?);
-        `).bind(`bm-${id}-${i + 1}`, id, r2Key, urlStr, i + 1, nowIso).run();
+        `).bind(`bm-${id}-${i + 1}`, id, null, urlStr, i + 1, nowIso).run();
       }
     }
 
@@ -960,7 +936,7 @@ export async function handleD1CoreApi(request: Request, env: any): Promise<Respo
   }
 
   // ----------------------------------------------------
-  // ROUTE: POST /api/media/upload (R2 Direct Upload with Compensating Cleanup)
+  // ROUTE: POST /api/media/upload (Direct URL registration without R2)
   // ----------------------------------------------------
   if (pathname === '/api/media/upload' && method === 'POST') {
     if (!currentUser) return errorJson('دسترسی غیرمجاز.', 401);
@@ -972,70 +948,36 @@ export async function handleD1CoreApi(request: Request, env: any): Promise<Respo
       return errorJson('بدنه درخواست نامعتبر است.');
     }
 
-    const { filename, dataBase64, mimeType, altText } = body;
-    if (!dataBase64 || !filename) {
-      return errorJson('اطلاعات فایل ارسالی نامعتبر است.');
+    const { url, altText, filename } = body;
+    if (!url || typeof url !== 'string' || !url.trim()) {
+      return errorJson('آدرس URL تصویر الزامی است.');
     }
 
-    const cleanFilename = `${Date.now()}-${filename.replace(/[^a-zA-Z0-9._-]/g, '')}`;
-    const r2Key = `uploads/${cleanFilename}`;
-    const base64Data = dataBase64.replace(/^data:[^;]+;base64,/, '');
-    const binaryData = Uint8Array.from(atob(base64Data), c => c.charCodeAt(0));
-    const mime = mimeType || 'image/jpeg';
-    let publicUrl = `/media/${r2Key}`;
-
-    // Upload to R2 if bound
-    if (env.MEDIA_BUCKET && typeof env.MEDIA_BUCKET.put === 'function') {
-      try {
-        await env.MEDIA_BUCKET.put(r2Key, binaryData, {
-          httpMetadata: {
-            contentType: mime,
-            cacheControl: 'public, max-age=31536000, immutable',
-          },
-        });
-        if (env.PUBLIC_MEDIA_URL) {
-          publicUrl = `${env.PUBLIC_MEDIA_URL.replace(/\/+$/, '')}/${r2Key}`;
-        }
-      } catch (r2Err) {
-        return errorJson('خطا در ذخیره‌سازی فایل در باکت R2.', 500);
-      }
-    }
-
-    // Insert to D1 with Compensating Rollback on Failure
     const mediaId = `med-${Date.now()}`;
+    const cleanFilename = filename ? filename.replace(/[^a-zA-Z0-9._-]/g, '') : `image-${Date.now()}.jpg`;
     const nowIso = new Date().toISOString();
 
-    try {
-      await env.DB.prepare(`
-        INSERT INTO media (id, filename, r2_key, url, size, mime_type, alt_text, uploaded_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?);
-      `).bind(
-        mediaId,
-        cleanFilename,
-        r2Key,
-        publicUrl,
-        binaryData.length,
-        mime,
-        altText || filename,
-        nowIso
-      ).run();
-    } catch (d1Err) {
-      // Compensating action: Delete from R2 to prevent orphan file
-      if (env.MEDIA_BUCKET) {
-        try {
-          await env.MEDIA_BUCKET.delete(r2Key);
-        } catch {}
-      }
-      return errorJson('خطا در ثبت فراداده رسانه در پایگاه داده.', 500);
-    }
+    await env.DB.prepare(`
+      INSERT INTO media (id, filename, r2_key, url, size, mime_type, alt_text, uploaded_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?);
+    `).bind(
+      mediaId,
+      cleanFilename,
+      null,
+      url.trim(),
+      0,
+      'image/jpeg',
+      altText || cleanFilename,
+      nowIso
+    ).run();
 
     const mediaItem = {
       id: mediaId,
       filename: cleanFilename,
-      url: publicUrl,
-      size: binaryData.length,
-      mimeType: mime,
-      altText: altText || filename,
+      url: url.trim(),
+      size: 0,
+      mimeType: 'image/jpeg',
+      altText: altText || cleanFilename,
       uploadedAt: nowIso,
     };
 

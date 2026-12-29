@@ -409,16 +409,16 @@ class ApiClient {
     return [];
   }
 
-  public async uploadMedia(fileData: { filename: string; dataBase64: string; mimeType: string; altText?: string }): Promise<{ success: boolean; media?: MediaItem; error?: string }> {
+  public async uploadMedia(mediaData: { url: string; altText?: string; filename?: string }): Promise<{ success: boolean; media?: MediaItem; error?: string }> {
     const res = await this.safeFetch('/api/media/upload', {
       method: 'POST',
       headers: this.getHeaders(),
-      body: JSON.stringify(fileData),
+      body: JSON.stringify(mediaData),
     });
     if (res.ok && res.data?.media) {
       return { success: true, media: res.data.media };
     }
-    return { success: false, error: res.data?.error || res.error || 'خطا در آپلود رسانه.' };
+    return { success: false, error: res.data?.error || res.error || 'خطا در ثبت URL رسانه.' };
   }
 
   public async deleteMedia(id: string): Promise<boolean> {

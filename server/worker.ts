@@ -5,10 +5,8 @@ export interface Env {
     fetch: (request: Request) => Promise<Response>;
   };
   DB?: any; // Cloudflare D1Database binding
-  MEDIA_BUCKET?: any; // Cloudflare R2Bucket binding
   RATE_LIMIT_SECRET?: string;
   PBKDF2_ITERATIONS?: string;
-  PUBLIC_MEDIA_URL?: string;
   MESHGIN_KV?: any;
   KV?: any;
 }
