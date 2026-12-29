@@ -8,55 +8,14 @@ export const SEED_DATABASE = {
       "name": "امیرحسین مفیدی (مدیر ارشد پورتال)",
       "email": "admin@meshginbama.ir",
       "role": "superadmin",
-      "passwordHash": "f8e5163b538696f0315a28f9271608c8f78695ea2942a6ad0324b243f4424d4e45457f91306ae5cdd0730741504406d29a51dbef08d60668bb8a35ecfaeb7761",
-      "salt": "edbaf76a3d9f9a7b60ef074b06a04aa9",
+      "passwordHash": "placeholder_non_sensitive_hash_for_git",
+      "salt": "placeholder_salt",
       "createdAt": "2026-12-26T09:29:32.097Z",
-      "lastLoginAt": "2026-12-27T11:56:46.556Z",
+      "lastLoginAt": null,
       "isActive": true
     }
   ],
-  "sessions": [
-    {
-      "token": "70559bbfaa42da6f98a1e455b30d95d2003a79ab72ed8f91102a352ce2d1f93f",
-      "userId": "usr-admin-1",
-      "username": "admin",
-      "role": "superadmin",
-      "createdAt": "2026-12-26T09:29:51.337Z",
-      "expiresAt": "2027-01-02T09:29:51.337Z",
-      "ip": "127.0.0.1",
-      "userAgent": "node"
-    },
-    {
-      "token": "f168bd2a9efabf1ecf28ada067c9cab36dbfbcdcaca36d6c61402ff5a60d3d4f",
-      "userId": "usr-admin-1",
-      "username": "admin",
-      "role": "superadmin",
-      "createdAt": "2026-12-27T11:36:15.593Z",
-      "expiresAt": "2027-01-03T11:36:15.593Z",
-      "ip": "127.0.0.1",
-      "userAgent": "node"
-    },
-    {
-      "token": "9a1a307f7fc2c8fe3c3646c8e50578e348b81827949e2c376b5ec4add7a31a0e",
-      "userId": "usr-admin-1",
-      "username": "admin",
-      "role": "superadmin",
-      "createdAt": "2026-12-27T11:40:57.322Z",
-      "expiresAt": "2027-01-03T11:40:57.322Z",
-      "ip": "127.0.0.1",
-      "userAgent": "node"
-    },
-    {
-      "token": "411c2f832fa2f74c8eb2206523e3230b4997cb5fae447c232229b30ef7b0a4f8",
-      "userId": "usr-admin-1",
-      "username": "admin",
-      "role": "superadmin",
-      "createdAt": "2026-12-27T11:56:46.555Z",
-      "expiresAt": "2027-01-03T11:56:46.555Z",
-      "ip": "127.0.0.1",
-      "userAgent": "curl/7.88.1"
-    }
-  ],
+  "sessions": [],
   "businesses": [
     {
       "name": "کافه بستنی سنتی ساوالان آزمایشی",

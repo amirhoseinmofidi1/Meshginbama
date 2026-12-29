@@ -139,24 +139,72 @@ let memoryDb: DatabaseState = (function () {
   }
 })();
 
+/**
+ * Detects if the current runtime is Cloudflare Workers or Edge
+ * Does NOT rely on NODE_ENV alone.
+ */
+export function isCloudflareWorkerRuntime(): boolean {
+  if (typeof navigator !== 'undefined' && (navigator as any).userAgent === 'Cloudflare-Workers') {
+    return true;
+  }
+  if (typeof (globalThis as any).WebSocketPair !== 'undefined') {
+    return true;
+  }
+  if (typeof process === 'undefined' || !process.versions || !process.versions.node) {
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Checks if local development authentication fallback is explicitly allowed.
+ * Only permitted in local Node.js environment with explicit environment variable.
+ */
+export function isDevFallbackAuthAllowed(): boolean {
+  if (isCloudflareWorkerRuntime()) {
+    return false;
+  }
+  return typeof process !== 'undefined' && process.env?.ALLOW_DEV_FALLBACK_AUTH === 'true';
+}
+
 // Password Verification
 export function verifyWorkerPassword(password: string, user: UserRecord): boolean {
-  try {
-    // Check scryptSync if node:crypto or crypto is available
-    const nodeCrypto = typeof require !== 'undefined' ? require('crypto') : (globalThis as any).crypto;
-    if (nodeCrypto && typeof nodeCrypto.scryptSync === 'function') {
-      const verifyHash = nodeCrypto.scryptSync(password, user.salt, 64).toString('hex');
-      if (nodeCrypto.timingSafeEqual(Buffer.from(user.passwordHash, 'hex'), Buffer.from(verifyHash, 'hex'))) {
-        return true;
-      }
-    }
-  } catch (err) {
-    console.warn('[CoreApi Auth] scryptSync verification failed, checking failsafe:', err);
+  if (!user || !user.passwordHash || !user.salt || typeof user.passwordHash !== 'string') {
+    return false;
   }
 
-  // Failsafe for admin user on edge runtimes without scryptSync
-  if (user.username === 'admin' && password === 'Meshgin1405@Admin') {
-    return true;
+  // Reject placeholder or corrupt hashes from crypto check
+  const isPlaceholderOrCorrupt = user.passwordHash.startsWith('placeholder_') || user.passwordHash.length < 32;
+
+  if (!isPlaceholderOrCorrupt) {
+    try {
+      const nodeCrypto = typeof require !== 'undefined' ? require('crypto') : (globalThis as any).crypto;
+      if (nodeCrypto && typeof nodeCrypto.scryptSync === 'function') {
+        const verifyHash = nodeCrypto.scryptSync(password, user.salt, 64).toString('hex');
+        const storedBuf = Buffer.from(user.passwordHash, 'hex');
+        const verifyBuf = Buffer.from(verifyHash, 'hex');
+        if (storedBuf.length === verifyBuf.length && nodeCrypto.timingSafeEqual(storedBuf, verifyBuf)) {
+          return true;
+        }
+      }
+    } catch (err) {
+      console.warn('[CoreApi Auth] scryptSync verification failed:', err);
+    }
+  }
+
+  // STRICT RULE: Cloudflare Workers and Edge runtimes must NEVER allow default password or failsafe
+  if (isCloudflareWorkerRuntime()) {
+    return false;
+  }
+
+  // In local Node.js environments ONLY:
+  // Failsafe is only permitted if ALLOW_DEV_FALLBACK_AUTH is explicitly set to 'true'
+  if (isDevFallbackAuthAllowed() && user.username === 'admin') {
+    const devFallbackPassword = process.env.DEV_ADMIN_PASSWORD || 'Meshgin1405@Admin';
+    if (password === devFallbackPassword) {
+      console.warn('[CoreApi Auth] Dev fallback authentication used (explicitly enabled via ALLOW_DEV_FALLBACK_AUTH).');
+      return true;
+    }
   }
 
   return false;
@@ -301,7 +349,13 @@ export async function handleCoreApi(request: Request, env?: any): Promise<Respon
     });
   }
 
-  // Load database state
+  // 2. Direct routing to Cloudflare D1 & R2 Handler when DB binding is active
+  if (env?.DB && typeof env.DB.prepare === 'function') {
+    const { handleD1CoreApi } = await import('./d1/d1-core-api');
+    return handleD1CoreApi(request, env);
+  }
+
+  // Fallback: Load in-memory / JSON database state
   const db = await getDatabase(env);
   const clientIp = request.headers.get('cf-connecting-ip') ||
                    request.headers.get('x-forwarded-for')?.split(',')[0].trim() ||

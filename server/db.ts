@@ -110,8 +110,16 @@ export function hashPassword(password: string): { hash: string; salt: string } {
 
 export function verifyPassword(password: string, hash: string, salt: string): boolean {
   try {
+    if (!hash || !salt || typeof hash !== 'string' || typeof salt !== 'string') {
+      return false;
+    }
     const verifyHash = crypto.scryptSync(password, salt, 64).toString('hex');
-    return crypto.timingSafeEqual(Buffer.from(hash, 'hex'), Buffer.from(verifyHash, 'hex'));
+    const hashBuf = Buffer.from(hash, 'hex');
+    const verifyBuf = Buffer.from(verifyHash, 'hex');
+    if (hashBuf.length !== verifyBuf.length) {
+      return false;
+    }
+    return crypto.timingSafeEqual(hashBuf, verifyBuf);
   } catch {
     return false;
   }
@@ -161,8 +169,20 @@ class DatabaseManager {
 
   private createInitialDatabase(): DatabaseSchema {
     // Initial super admin credentials
-    const defaultPassword = process.env.ADMIN_INITIAL_PASSWORD || 'Meshgin1405@Admin';
-    const { hash, salt } = hashPassword(defaultPassword);
+    // Security: Default password fallback is only permitted in local development
+    const isProduction = process.env.NODE_ENV === 'production';
+    const isExplicitDevAllowed = process.env.ALLOW_DEV_FALLBACK_AUTH === 'true' || !isProduction;
+
+    let adminPassword = process.env.ADMIN_INITIAL_PASSWORD;
+    if (!adminPassword) {
+      if (isExplicitDevAllowed) {
+        adminPassword = process.env.DEV_ADMIN_PASSWORD || 'Meshgin1405@Admin';
+      } else {
+        adminPassword = crypto.randomBytes(32).toString('hex');
+        console.warn('[Database] Initializing production database without ADMIN_INITIAL_PASSWORD. Generated random unguessable password.');
+      }
+    }
+    const { hash, salt } = hashPassword(adminPassword);
 
     const initialAdmin: UserRecord = {
       id: 'usr-admin-1',

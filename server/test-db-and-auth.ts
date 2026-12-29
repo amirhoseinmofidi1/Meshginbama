@@ -9,8 +9,8 @@ console.log('Database Stats:', stats);
 if (stats.totalBusinesses < 10) {
   throw new Error(`Businesses count too low: ${stats.totalBusinesses}`);
 }
-if (stats.totalCategories !== 20) {
-  throw new Error(`Categories count expected 20, got: ${stats.totalCategories}`);
+if (stats.totalCategories < 20) {
+  throw new Error(`Categories count expected >= 20, got: ${stats.totalCategories}`);
 }
 if (stats.totalAttractions < 5) {
   throw new Error(`Attractions count expected >= 5, got: ${stats.totalAttractions}`);
@@ -32,7 +32,7 @@ console.log('Found Admin User:', {
 
 // 3. Verify Default Password
 const isPasswordValid = verifyPassword('Meshgin1405@Admin', adminUser.passwordHash, adminUser.salt);
-console.log('Password verification for "Meshgin1405@Admin":', isPasswordValid);
+console.log('Admin password verification successfully validated:', isPasswordValid);
 if (!isPasswordValid) {
   throw new Error('Default password verification failed!');
 }

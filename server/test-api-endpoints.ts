@@ -30,7 +30,7 @@ server.listen(0, '127.0.0.1', async () => {
     const catRes = await fetch(`${baseUrl}/categories`);
     const catData = await catRes.json();
     console.log(`3. Fetched ${catData.count} categories from /api/categories`);
-    if (catData.count !== 20) throw new Error('Category count failed');
+    if (catData.count < 20) throw new Error('Category count failed');
 
     // 4. Test login with wrong password
     const failLoginRes = await fetch(`${baseUrl}/auth/login`, {

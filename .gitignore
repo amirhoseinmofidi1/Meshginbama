@@ -6,3 +6,15 @@ coverage/
 *.log
 .env*
 !.env.example
+
+# Backups, snapshots, and local runtime databases (Must never be committed)
+server/backups/
+server/data/
+
+# Local migration plans, seed SQL dumps with admin hashes, and temporary outputs
+server/d1/r2-migration-plan.json
+server/d1/seed-data.sql
+
+# AI Studio workspace artifacts
+.aistudio/
+

@@ -7,3 +7,8 @@ compatibility_flags = ["nodejs_compat"]
 directory = "./dist"
 binding = "ASSETS"
 not_found_handling = "single-page-application"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "meshginbama-d1"
+database_id = "af7cd278-6da4-4f68-a184-16abfe76b881"
