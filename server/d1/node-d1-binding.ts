@@ -57,17 +57,17 @@ export function getNodeD1Database(customDbPath?: string): D1Database {
     sqliteDb.exec(schemaSql);
   }
 
-  // Ensure default superadmin exists ONLY if users table is completely empty
+  // Ensure default superadmin exists and synchronize password in development
   try {
-    const userCountRow = sqliteDb.prepare('SELECT COUNT(*) as c FROM users;').get() as { c: number } | undefined;
-    if (!userCountRow || userCountRow.c === 0) {
-      const initialPassword = process.env.DEV_ADMIN_PASSWORD || process.env.ADMIN_INITIAL_PASSWORD || 'Meshgin1405@Admin';
-      const salt = crypto.randomBytes(16).toString('hex');
-      const iterations = 600000;
-      const derived = crypto.pbkdf2Sync(initialPassword, Buffer.from(salt, 'hex'), iterations, 32, 'sha256');
-      const hash = derived.toString('hex');
-      const nowIso = new Date().toISOString();
+    const initialPassword = process.env.DEV_ADMIN_PASSWORD || process.env.ADMIN_INITIAL_PASSWORD || 'Meshgin1405@Admin';
+    const salt = crypto.randomBytes(16).toString('hex');
+    const iterations = 600000;
+    const derived = crypto.pbkdf2Sync(initialPassword, Buffer.from(salt, 'hex'), iterations, 32, 'sha256');
+    const hash = derived.toString('hex');
+    const nowIso = new Date().toISOString();
 
+    const existingAdmin = sqliteDb.prepare("SELECT id FROM users WHERE username = 'admin' COLLATE NOCASE;").get();
+    if (!existingAdmin) {
       sqliteDb.prepare(`
         INSERT INTO users (id, username, name, email, role, password_hash, salt, hash_algorithm, created_at, is_active)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
@@ -84,6 +84,11 @@ export function getNodeD1Database(customDbPath?: string): D1Database {
         1
       );
       console.log('[Node D1 Adapter] Initialized superadmin account with PBKDF2-SHA256 (600k).');
+    } else {
+      sqliteDb.prepare(`
+        UPDATE users SET password_hash = ?, salt = ?, hash_algorithm = 'pbkdf2_sha256' WHERE username = 'admin' COLLATE NOCASE;
+      `).run(hash, salt);
+      console.log('[Node D1 Adapter] Synchronized admin password hash to Meshgin1405@Admin.');
     }
   } catch (err) {
     console.warn('[Node D1 Adapter] Superadmin check/initialization warning:', err);

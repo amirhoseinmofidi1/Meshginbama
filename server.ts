@@ -16,6 +16,8 @@ const nodeEnv = {
   DB: nodeD1Db,
   RATE_LIMIT_SECRET: process.env.RATE_LIMIT_SECRET || 'meshgin_auth_ratelimit_secret_1405',
   PBKDF2_ITERATIONS: process.env.PBKDF2_ITERATIONS || '600000',
+  ALLOW_DEV_FALLBACK_AUTH: process.env.ALLOW_DEV_FALLBACK_AUTH || 'true',
+  NODE_ENV: process.env.NODE_ENV || 'development',
 };
 
 async function handleExpressApi(req: express.Request, res: express.Response) {
