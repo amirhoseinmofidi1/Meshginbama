@@ -1467,52 +1467,10 @@ export async function handleD1CoreApi(request: Request, env: any): Promise<Respo
   }
 
   // ----------------------------------------------------
-  // ROUTE: POST /api/media/upload (Direct URL registration without R2)
+  // ROUTE: POST /api/media/upload (Disabled per architecture specs)
   // ----------------------------------------------------
   if (pathname === '/api/media/upload' && method === 'POST') {
-    if (!currentUser) return errorJson('دسترسی غیرمجاز.', 401);
-
-    let body: any = {};
-    try {
-      body = await request.json();
-    } catch {
-      return errorJson('بدنه درخواست نامعتبر است.');
-    }
-
-    const { url, altText, filename } = body;
-    if (!url || typeof url !== 'string' || !url.trim()) {
-      return errorJson('آدرس URL تصویر الزامی است.');
-    }
-
-    const mediaId = `med-${Date.now()}`;
-    const cleanFilename = filename ? filename.replace(/[^a-zA-Z0-9._-]/g, '') : `image-${Date.now()}.jpg`;
-    const nowIso = new Date().toISOString();
-
-    await env.DB.prepare(`
-      INSERT INTO media (id, filename, r2_key, url, size, mime_type, alt_text, uploaded_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?);
-    `).bind(
-      mediaId,
-      cleanFilename,
-      null,
-      url.trim(),
-      0,
-      'image/jpeg',
-      altText || cleanFilename,
-      nowIso
-    ).run();
-
-    const mediaItem = {
-      id: mediaId,
-      filename: cleanFilename,
-      url: url.trim(),
-      size: 0,
-      mimeType: 'image/jpeg',
-      altText: altText || cleanFilename,
-      uploadedAt: nowIso,
-    };
-
-    return json({ success: true, media: mediaItem }, 201);
+    return errorJson('این سرویس (آپلود و ثبت رسانه) غیرفعال است.', 501);
   }
 
   // ----------------------------------------------------

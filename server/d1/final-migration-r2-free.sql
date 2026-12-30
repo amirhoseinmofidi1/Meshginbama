@@ -163,5 +163,4 @@ CREATE TABLE IF NOT EXISTS audit_logs (
 );
 CREATE INDEX IF NOT EXISTS idx_audit_logs_timestamp ON audit_logs(timestamp DESC);
 
--- Drop obsolete R2 pending cleanup table if exists
-DROP TABLE IF EXISTS pending_media_deletions;
+

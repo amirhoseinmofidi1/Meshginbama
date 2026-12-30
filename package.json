@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "clean": "rm -rf dist",
     "lint": "tsc --noEmit",
-    "seed:d1": "tsx server/d1/seed-tool.ts"
+    "seed:d1": "tsx server/d1/seed-tool.ts",
+    "admin:create": "tsx server/d1/create-admin-tool.ts"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
