@@ -18,6 +18,7 @@ import { Footer } from './components/Footer';
 import { MobileBottomNav } from './components/MobileBottomNav';
 import { ThemeProvider } from './context/ThemeContext';
 import { AdminRoot } from './components/admin/AdminRoot';
+import { AdminSetupWizard } from './components/AdminSetupWizard';
 import { api } from './utils/apiClient';
 
 export default function App() {
@@ -187,6 +188,15 @@ export default function App() {
           onReturnToSite={() => navigateTo('/')}
           onDataModified={syncWithApi}
         />
+      </ThemeProvider>
+    );
+  }
+
+  // Dedicated /admin/setup Setup Wizard route
+  if (currentPath === '/admin/setup') {
+    return (
+      <ThemeProvider>
+        <AdminSetupWizard />
       </ThemeProvider>
     );
   }

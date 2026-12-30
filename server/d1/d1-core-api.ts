@@ -243,6 +243,82 @@ export async function handleD1CoreApi(request: Request, env: any): Promise<Respo
   }
 
   // ----------------------------------------------------
+  // ROUTE: POST /api/auth/setup-admin (One-time Superadmin Setup Wizard)
+  // ----------------------------------------------------
+  if (pathname === '/api/auth/setup-admin' && method === 'POST') {
+    let body: any = {};
+    try {
+      body = await request.json();
+    } catch {
+      return errorJson('بدنه درخواست نامعتبر است.');
+    }
+
+    const { username, name, email, password, setupSecret } = body;
+    if (!username || !password || !setupSecret) {
+      return errorJson('نام کاربری، کلمه عبور و کلید راه‌اندازی (SETUP_SECRET) الزامی هستند.');
+    }
+
+    // 1. Verify SETUP_SECRET against env.SETUP_SECRET securely
+    const expectedSecret = env.SETUP_SECRET;
+    if (!expectedSecret || typeof expectedSecret !== 'string' || setupSecret !== expectedSecret) {
+      return errorJson('کلید راه‌اندازی نامعتبر است.', 401);
+    }
+
+    try {
+      // 2. Atomic check for existing users
+      const countRow = await env.DB.prepare(`SELECT COUNT(*) as c FROM users;`).first();
+      const userCount = Number(countRow?.c || 0);
+
+      if (userCount > 0) {
+        return errorJson('حساب مدیر قبلاً ایجاد شده است و راه‌اندازی اولیه قفل می‌باشد.', 403);
+      }
+
+      // 3. Generate PBKDF2-SHA256 hash (600,000 iterations, 16-byte random salt)
+      const saltBytes = new Uint8Array(16);
+      crypto.getRandomValues(saltBytes);
+      const saltHex = Array.from(saltBytes).map(b => b.toString(16).padStart(2, '0')).join('');
+      const iterations = 600000;
+      const passwordHashHex = await pbkdf2Sha256Hex(password.trim(), saltHex, iterations);
+
+      const adminId = `usr-admin-${Date.now()}`;
+      const nowIso = new Date().toISOString();
+
+      // 4. Atomic Insert (protected by UNIQUE constraint on username/email)
+      await env.DB.prepare(`
+        INSERT INTO users (id, username, name, email, role, password_hash, salt, hash_algorithm, created_at, is_active)
+        VALUES (?, ?, ?, ?, 'superadmin', ?, ?, 'pbkdf2_sha256', ?, 1);
+      `).bind(
+        adminId,
+        username.trim(),
+        name ? name.trim() : 'مدیر ارشد پورتال',
+        email ? email.trim() : 'admin@meshginbama.ir',
+        passwordHashHex,
+        saltHex,
+        nowIso
+      ).run();
+
+      await logD1Audit(env, {
+        userId: adminId,
+        username: username.trim(),
+        action: 'SUPERADMIN_INITIAL_SETUP',
+        entityType: 'user',
+        entityId: adminId,
+        details: 'راه‌اندازی اولیه و ایجاد اولین حساب مدیر کل از طریق Setup Wizard ابری',
+        ip: clientIp,
+      });
+
+      return json({
+        success: true,
+        message: 'حساب مدیر ارشد با موفقیت در D1 ابری ایجاد شد.',
+        userId: adminId,
+      });
+    } catch (e: any) {
+      console.error('[SetupAdmin] Error creating initial admin:', e?.message || e);
+      return errorJson(`خطا در ایجاد حساب مدیر: ${e?.message || 'خطای پایگاه‌داده'}`, 500);
+    }
+  }
+
+  // ----------------------------------------------------
   // ROUTE: POST /api/auth/login
   // ----------------------------------------------------
   if (pathname === '/api/auth/login' && method === 'POST') {
