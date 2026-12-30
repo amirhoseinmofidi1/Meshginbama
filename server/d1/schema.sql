@@ -1,5 +1,5 @@
 -- ==============================================================================
--- MeshginBama Cloudflare D1 Production Schema
+-- MeshginBama Cloudflare D1 Production Schema (R2-Free Architecture)
 -- Designed and validated against real application data, backups, and API queries.
 -- ==============================================================================
 
@@ -12,7 +12,7 @@ CREATE TABLE IF NOT EXISTS users (
   role TEXT NOT NULL CHECK(role IN ('superadmin', 'admin', 'editor')),
   password_hash TEXT NOT NULL,
   salt TEXT NOT NULL,
-  hash_algorithm TEXT NOT NULL DEFAULT 'scrypt_legacy',
+  hash_algorithm TEXT NOT NULL DEFAULT 'pbkdf2_sha256',
   created_at TEXT NOT NULL,
   last_login_at TEXT,
   is_active INTEGER NOT NULL DEFAULT 1,
@@ -97,7 +97,7 @@ CREATE INDEX IF NOT EXISTS idx_businesses_status ON businesses(status);
 CREATE INDEX IF NOT EXISTS idx_businesses_deleted ON businesses(is_deleted);
 CREATE INDEX IF NOT EXISTS idx_businesses_coords ON businesses(lat, lng);
 
--- 6. Business Media Table (Single Source of Truth for Business Gallery in R2)
+-- 6. Business Media Table (Single Source of Truth for Business Gallery)
 CREATE TABLE IF NOT EXISTS business_media (
   id TEXT PRIMARY KEY,
   business_id TEXT NOT NULL,
@@ -144,17 +144,16 @@ CREATE TABLE IF NOT EXISTS pages (
 );
 CREATE INDEX IF NOT EXISTS idx_pages_slug ON pages(slug);
 
--- 9. Media Metadata Table (Uploaded assets in Cloudflare R2)
+-- 9. Media Metadata Table (URL & Static Assets)
 CREATE TABLE IF NOT EXISTS media (
   id TEXT PRIMARY KEY,
   filename TEXT NOT NULL,
-  r2_key TEXT NOT NULL,
+  r2_key TEXT,
   url TEXT NOT NULL,
-  size INTEGER NOT NULL,
-  mime_type TEXT NOT NULL,
+  size INTEGER NOT NULL DEFAULT 0,
+  mime_type TEXT NOT NULL DEFAULT 'image/jpeg',
   alt_text TEXT,
-  uploaded_at TEXT NOT NULL,
-  CONSTRAINT uk_media_r2_key UNIQUE (r2_key)
+  uploaded_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_media_uploaded ON media(uploaded_at DESC);
 
@@ -171,12 +170,3 @@ CREATE TABLE IF NOT EXISTS audit_logs (
   timestamp TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_audit_logs_timestamp ON audit_logs(timestamp DESC);
-
--- 11. Orphan & Failed Deletion Queue (Compensating transactions for R2 deletions)
-CREATE TABLE IF NOT EXISTS pending_media_deletions (
-  id TEXT PRIMARY KEY,
-  r2_key TEXT NOT NULL,
-  created_at INTEGER NOT NULL,
-  retry_count INTEGER NOT NULL DEFAULT 0,
-  last_error TEXT
-);
