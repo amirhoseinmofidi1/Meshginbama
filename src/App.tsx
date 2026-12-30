@@ -1,8 +1,5 @@
 import React, { useState, useEffect } from 'react';
 import { Business, Category, Attraction } from './types';
-import { CATEGORIES } from './data/categories';
-import { INITIAL_BUSINESSES } from './data/businesses';
-import { ATTRACTIONS } from './data/attractions';
 import { searchBusinesses } from './utils/searchHelper';
 
 import { Header } from './components/Header';
@@ -42,23 +39,11 @@ export default function App() {
   };
 
   // 1. Core State & Real-Time API Sync
-  const [businesses, setBusinesses] = useState<Business[]>(() => {
-    try {
-      const saved = localStorage.getItem('meshgin_bama_businesses');
-      if (saved) {
-        const parsed: Business[] = JSON.parse(saved);
-        const map = new Map<string, Business>();
-        INITIAL_BUSINESSES.forEach(b => map.set(b.id, b));
-        parsed.forEach(b => map.set(b.id, b));
-        return Array.from(map.values());
-      }
-    } catch {}
-    return INITIAL_BUSINESSES;
-  });
-
-  const [categories, setCategories] = useState<Category[]>(CATEGORIES);
-  const [attractions, setAttractions] = useState<Attraction[]>(ATTRACTIONS);
+  const [businesses, setBusinesses] = useState<Business[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [attractions, setAttractions] = useState<Attraction[]>([]);
   const [pendingCount, setPendingCount] = useState<number>(0);
+  const [isDataLoaded, setIsDataLoaded] = useState<boolean>(false);
 
   // Fetch live businesses, categories, and attractions from backend API
   const syncWithApi = async () => {
@@ -70,18 +55,15 @@ export default function App() {
         api.getStats(),
       ]);
 
-      if (liveBusinesses && liveBusinesses.length > 0) {
+      if (Array.isArray(liveBusinesses)) {
         setBusinesses(liveBusinesses);
-        try {
-          localStorage.setItem('meshgin_bama_businesses', JSON.stringify(liveBusinesses));
-        } catch {}
       }
 
-      if (liveCategories && liveCategories.length > 0) {
+      if (Array.isArray(liveCategories) && liveCategories.length > 0) {
         setCategories(liveCategories);
       }
 
-      if (liveAttractions && liveAttractions.length > 0) {
+      if (Array.isArray(liveAttractions) && liveAttractions.length > 0) {
         setAttractions(liveAttractions);
       }
 
@@ -89,7 +71,9 @@ export default function App() {
         setPendingCount(stats.pendingCount || 0);
       }
     } catch (e) {
-      console.warn('API sync fallback to cached data');
+      console.warn('[App] API sync error:', e);
+    } finally {
+      setIsDataLoaded(true);
     }
   };
 

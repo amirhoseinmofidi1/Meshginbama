@@ -4,10 +4,19 @@ import http from 'http';
 import path from 'path';
 import fs from 'fs';
 import { fileURLToPath } from 'url';
-import { handleCoreApi } from './server/core-api';
+import { handleD1CoreApi } from './server/d1/d1-core-api';
+import { getNodeD1Database } from './server/d1/node-d1-binding';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+
+// Initialize persistent Node.js D1 binding for development/AI Studio runtime
+const nodeD1Db = getNodeD1Database();
+const nodeEnv = {
+  DB: nodeD1Db,
+  RATE_LIMIT_SECRET: process.env.RATE_LIMIT_SECRET || 'meshgin_auth_ratelimit_secret_1405',
+  PBKDF2_ITERATIONS: process.env.PBKDF2_ITERATIONS || '600000',
+};
 
 async function handleExpressApi(req: express.Request, res: express.Response) {
   try {
@@ -23,7 +32,7 @@ async function handleExpressApi(req: express.Request, res: express.Response) {
       headers,
       body,
     });
-    const webRes = await handleCoreApi(webReq);
+    const webRes = await handleD1CoreApi(webReq, nodeEnv);
     res.status(webRes.status);
     webRes.headers.forEach((val, key) => res.setHeader(key, val));
     const text = await webRes.text();
