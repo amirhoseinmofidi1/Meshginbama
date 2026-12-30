@@ -42,7 +42,7 @@ export async function provisionSecureSuperadmin(customDbPath?: string) {
   const saltBytes = new Uint8Array(16);
   crypto.getRandomValues(saltBytes);
   const saltHex = Array.from(saltBytes).map(b => b.toString(16).padStart(2, '0')).join('');
-  const iterations = 600000;
+  const iterations = 100000;
 
   const derivedBits = crypto.pbkdf2Sync(
     adminPassword.trim(),
@@ -63,7 +63,7 @@ export async function provisionSecureSuperadmin(customDbPath?: string) {
 
   console.log(`\n[موفقیت] حساب کاربری مدیر ارشد ('admin') با موفقیت در دیتابیس ایجاد شد.`);
   console.log(`- شناسه: ${adminId}`);
-  console.log(`- الگوریتم هش: PBKDF2-SHA256 (600k iterations)`);
+  console.log(`- الگوریتم هش: PBKDF2-SHA256 (100k iterations)`);
   console.log(`- تاریخ ایجاد: ${nowIso}\n`);
 
   return { success: true, action: 'CREATED', adminId };

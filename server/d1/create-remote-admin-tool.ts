@@ -52,11 +52,11 @@ export async function provisionRemoteSuperadmin() {
     console.warn('[هشدار بررسی] جدول کاربران یا دیتابیس ممکن است جدید باشد یا نیاز به اسکیما داشته باشد:', err?.message || err);
   }
 
-  console.log('[۲/۳] تولید هش امن PBKDF2-SHA256 (600k iterations با Salt تصادفی)...');
+  console.log('[۲/۳] تولید هش امن PBKDF2-SHA256 (100k iterations با Salt تصادفی)...');
   const saltBytes = new Uint8Array(16);
   crypto.getRandomValues(saltBytes);
   const saltHex = Array.from(saltBytes).map(b => b.toString(16).padStart(2, '0')).join('');
-  const iterations = 600000;
+  const iterations = 100000;
 
   const derivedBits = crypto.pbkdf2Sync(
     adminPassword.trim(),
@@ -78,7 +78,7 @@ export async function provisionRemoteSuperadmin() {
   console.log('\n[موفقیت] حساب کاربری مدیر ارشد با موفقیت در دیتابیس ریموت Cloudflare D1 ایجاد شد.');
   console.log(`- شناسه کاربر: ${adminId}`);
   console.log(`- نام کاربری: admin`);
-  console.log(`- الگوریتم هش: PBKDF2-SHA256 (600,000 iterations)\n`);
+  console.log(`- الگوریتم هش: PBKDF2-SHA256 (100,000 iterations)\n`);
 }
 
 if (process.argv[1]?.endsWith('create-remote-admin-tool.ts') || process.argv[1]?.endsWith('create-remote-admin-tool.js')) {

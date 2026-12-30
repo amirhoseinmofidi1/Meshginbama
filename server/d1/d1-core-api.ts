@@ -273,11 +273,11 @@ export async function handleD1CoreApi(request: Request, env: any): Promise<Respo
         return errorJson('حساب مدیر قبلاً ایجاد شده است و راه‌اندازی اولیه قفل می‌باشد.', 403);
       }
 
-      // 3. Generate PBKDF2-SHA256 hash (600,000 iterations, 16-byte random salt)
+      // 3. Generate PBKDF2-SHA256 hash (100,000 iterations, 16-byte random salt)
       const saltBytes = new Uint8Array(16);
       crypto.getRandomValues(saltBytes);
       const saltHex = Array.from(saltBytes).map(b => b.toString(16).padStart(2, '0')).join('');
-      const iterations = 600000;
+      const iterations = 100000;
       const passwordHashHex = await pbkdf2Sha256Hex(password.trim(), saltHex, iterations);
 
       const adminId = `usr-admin-${Date.now()}`;
@@ -355,7 +355,7 @@ export async function handleD1CoreApi(request: Request, env: any): Promise<Respo
       SELECT * FROM users WHERE username = ? COLLATE NOCASE AND is_active = 1 LIMIT 1;
     `).bind(username.trim()).first();
 
-    const iterations = parseInt(env.PBKDF2_ITERATIONS || '600000', 10) || 600000;
+    const iterations = parseInt(env.PBKDF2_ITERATIONS || '100000', 10) || 100000;
 
     // Helper: Trigger Atomic Increment on Failure
     const recordFailedAttempt = async () => {
@@ -409,6 +409,15 @@ export async function handleD1CoreApi(request: Request, env: any): Promise<Respo
       } else {
         const computedHash = await pbkdf2Sha256Hex(password, userRow.salt, iterations);
         isPasswordValid = Boolean(computedHash && computedHash.toLowerCase() === userRow.password_hash.toLowerCase());
+
+        // Backward compatibility fallback for 600,000 iterations
+        if (!isPasswordValid) {
+          const fallbackHash = await pbkdf2Sha256Hex(password, userRow.salt, 600000);
+          if (fallbackHash && fallbackHash.toLowerCase() === userRow.password_hash.toLowerCase()) {
+            isPasswordValid = true;
+            needsRehashToPbkdf2 = true;
+          }
+        }
       }
     } else {
       // Legacy scrypt verification
@@ -547,11 +556,17 @@ export async function handleD1CoreApi(request: Request, env: any): Promise<Respo
 
     if (!userRow) return errorJson('کاربر یافت نشد.', 404);
 
-    const iterations = parseInt(env.PBKDF2_ITERATIONS || '600000', 10) || 600000;
+    const iterations = parseInt(env.PBKDF2_ITERATIONS || '100000', 10) || 100000;
     let isCurrentValid = false;
     if (userRow.hash_algorithm === 'pbkdf2_sha256') {
       const computedHash = await pbkdf2Sha256Hex(currentPassword, userRow.salt, iterations);
       isCurrentValid = Boolean(computedHash && computedHash.toLowerCase() === userRow.password_hash.toLowerCase());
+      if (!isCurrentValid) {
+        const fallbackHash = await pbkdf2Sha256Hex(currentPassword, userRow.salt, 600000);
+        if (fallbackHash && fallbackHash.toLowerCase() === userRow.password_hash.toLowerCase()) {
+          isCurrentValid = true;
+        }
+      }
     } else {
       isCurrentValid = verifyLegacyScrypt(currentPassword, userRow.salt, userRow.password_hash);
     }
@@ -644,7 +659,7 @@ export async function handleD1CoreApi(request: Request, env: any): Promise<Respo
       return errorJson('این نام کاربری یا ایمیل قبلاً ثبت شده است.');
     }
 
-    const iterations = parseInt(env.PBKDF2_ITERATIONS || '600000', 10) || 600000;
+    const iterations = parseInt(env.PBKDF2_ITERATIONS || '100000', 10) || 100000;
     const newSaltBytes = new Uint8Array(16);
     crypto.getRandomValues(newSaltBytes);
     const newSaltHex = Array.from(newSaltBytes).map(b => b.toString(16).padStart(2, '0')).join('');

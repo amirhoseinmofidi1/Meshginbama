@@ -61,7 +61,7 @@ export function getNodeD1Database(customDbPath?: string): D1Database {
   try {
     const initialPassword = process.env.DEV_ADMIN_PASSWORD || process.env.ADMIN_INITIAL_PASSWORD || 'Meshgin1405@Admin';
     const salt = crypto.randomBytes(16).toString('hex');
-    const iterations = 600000;
+    const iterations = 100000;
     const derived = crypto.pbkdf2Sync(initialPassword, Buffer.from(salt, 'hex'), iterations, 32, 'sha256');
     const hash = derived.toString('hex');
     const nowIso = new Date().toISOString();
