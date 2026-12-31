@@ -112,7 +112,7 @@ export const CategoriesSlider: React.FC<CategoriesSliderProps> = ({
           >
             {categories.map((cat) => {
               const isSelected = selectedCategory === cat.slug;
-              const imageUrl = getCategoryPortraitUrl(cat.slug, cat.iconName);
+              const imageUrl = cat.imageUrl || getCategoryPortraitUrl(cat.slug, cat.iconName);
 
               return (
                 <div
@@ -140,12 +140,21 @@ export const CategoriesSlider: React.FC<CategoriesSliderProps> = ({
                     {cat.count} کسب‌وکار فعال
                   </div>
 
-                  {/* Selected Indicator Badge */}
-                  {isSelected && (
-                    <div className="absolute top-4 left-4 bg-[#FF8A00] text-white px-3 py-1.5 rounded-full text-xs font-bold shadow-lg animate-pulse">
-                      انتخاب شده
-                    </div>
-                  )}
+                  {/* Dedicated Category Page Link */}
+                  <a
+                    href={`/category/${cat.slug}`}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      window.history.pushState({}, '', `/category/${cat.slug}`);
+                      window.dispatchEvent(new PopStateEvent('popstate'));
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }}
+                    className="absolute top-4 left-4 bg-white/20 hover:bg-[#FF8A00] backdrop-blur-md border border-white/30 text-white px-2.5 py-1 rounded-full text-[11px] font-bold shadow-md transition-colors flex items-center gap-1 z-20"
+                    title="مشاهده صفحه اختصاصی این دسته‌بندی"
+                  >
+                    <span>صفحه اختصاصی</span>
+                    <ArrowLeft className="w-3 h-3" />
+                  </a>
 
                   {/* Bottom Content Area */}
                   <div className="relative z-10 p-6 flex flex-col justify-end text-right">
@@ -165,7 +174,7 @@ export const CategoriesSlider: React.FC<CategoriesSliderProps> = ({
                         ? 'bg-[#FF8A00] text-white shadow-lg shadow-[#FF8A00]/50'
                         : 'bg-white/15 backdrop-blur-md text-white border border-white/25 group-hover:bg-[#FF8A00] group-hover:border-[#FF8A00]'
                     }`}>
-                      <span>{isSelected ? 'نمایش همه اصناف' : 'مشاهده اصناف این دسته'}</span>
+                      <span>{isSelected ? 'نمایش همه اصناف' : 'فیلتر اصناف این دسته'}</span>
                       <ArrowLeft className="w-4 h-4 transition-transform group-hover:-translate-x-1.5" />
                     </div>
                   </div>

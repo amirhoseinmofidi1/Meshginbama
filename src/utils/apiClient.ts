@@ -243,6 +243,14 @@ class ApiClient {
     return [];
   }
 
+  public async getBusinessBySlug(slugOrId: string): Promise<Business | null> {
+    const res = await this.safeFetch(`/api/businesses/${encodeURIComponent(slugOrId)}`, { headers: this.getHeaders() });
+    if (res.ok && res.data?.business) {
+      return res.data.business;
+    }
+    return null;
+  }
+
   public async createBusiness(biz: Partial<Business>): Promise<{ success: boolean; business?: Business; error?: string; message?: string }> {
     const res = await this.safeFetch('/api/businesses', {
       method: 'POST',
@@ -310,6 +318,14 @@ class ApiClient {
       return res.data.categories;
     }
     return [];
+  }
+
+  public async getCategoryBySlug(slug: string): Promise<Category | null> {
+    const res = await this.safeFetch(`/api/categories/${encodeURIComponent(slug)}`, { headers: this.getHeaders() });
+    if (res.ok && res.data?.category) {
+      return res.data.category;
+    }
+    return null;
   }
 
   public async createCategory(cat: Partial<Category>): Promise<boolean> {

@@ -100,6 +100,36 @@ function verifyLegacyScrypt(password: string, salt: string, storedHash: string):
   return false;
 }
 
+// Helper to parse and serialize business features, promotion, and future services
+export function parseBusinessFeatures(featuresRaw: string | null | undefined): { features: string[]; promotion?: any; servicesConfig?: any } {
+  try {
+    const parsed = JSON.parse(featuresRaw || '[]');
+    if (Array.isArray(parsed)) {
+      return { features: parsed };
+    }
+    if (parsed && typeof parsed === 'object') {
+      return {
+        features: Array.isArray(parsed.tags) ? parsed.tags : (Array.isArray(parsed.features) ? parsed.features : []),
+        promotion: parsed.promotion || undefined,
+        servicesConfig: parsed.servicesConfig || undefined,
+      };
+    }
+  } catch {}
+  return { features: [] };
+}
+
+export function serializeBusinessFeatures(features: any, promotion?: any, servicesConfig?: any): string {
+  const tags = Array.isArray(features) ? features : [];
+  if (!promotion && !servicesConfig) {
+    return JSON.stringify(tags);
+  }
+  return JSON.stringify({
+    tags,
+    promotion: promotion || undefined,
+    servicesConfig: servicesConfig || undefined,
+  });
+}
+
 // -----------------------------------------------------------------------------
 // D1 Auth Extractor (Token Hash & Active User Check)
 // -----------------------------------------------------------------------------
@@ -752,37 +782,42 @@ export async function handleD1CoreApi(request: Request, env: any): Promise<Respo
 
     const { results } = await env.DB.prepare(sql).bind(...params).all();
 
-    const formatted = (results || []).map((row: any) => ({
-      id: row.id,
-      name: row.name,
-      slug: row.slug || '',
-      categoryId: row.category_id,
-      categoryName: row.category_name,
-      categorySlug: row.category_slug || '',
-      managerName: row.manager_name || undefined,
-      phone: row.phone,
-      secondaryPhone: row.secondary_phone || undefined,
-      address: row.address,
-      neighborhood: row.neighborhood,
-      description: row.description || '',
-      rating: row.rating,
-      reviewCount: row.review_count,
-      isVerified: Boolean(row.is_verified),
-      status: row.status,
-      lat: row.lat,
-      lng: row.lng,
-      isOpenNow: Boolean(row.is_open_now),
-      workingHours: row.working_hours,
-      image: row.image,
-      gallery: JSON.parse(row.gallery || '[]'),
-      features: JSON.parse(row.features_json || '[]'),
-      instagram: row.instagram || undefined,
-      website: row.website || undefined,
-      isSampleData: Boolean(row.is_sample_data),
-      isDeleted: Boolean(row.is_deleted),
-      createdAt: row.created_at,
-      updatedAt: row.updated_at,
-    }));
+    const formatted = (results || []).map((row: any) => {
+      const extra = parseBusinessFeatures(row.features_json);
+      return {
+        id: row.id,
+        name: row.name,
+        slug: row.slug || '',
+        categoryId: row.category_id,
+        categoryName: row.category_name,
+        categorySlug: row.category_slug || '',
+        managerName: row.manager_name || undefined,
+        phone: row.phone,
+        secondaryPhone: row.secondary_phone || undefined,
+        address: row.address,
+        neighborhood: row.neighborhood,
+        description: row.description || '',
+        rating: row.rating,
+        reviewCount: row.review_count,
+        isVerified: Boolean(row.is_verified),
+        status: row.status,
+        lat: row.lat,
+        lng: row.lng,
+        isOpenNow: Boolean(row.is_open_now),
+        workingHours: row.working_hours,
+        image: row.image,
+        gallery: JSON.parse(row.gallery || '[]'),
+        features: extra.features,
+        promotion: extra.promotion,
+        servicesConfig: extra.servicesConfig,
+        instagram: row.instagram || undefined,
+        website: row.website || undefined,
+        isSampleData: Boolean(row.is_sample_data),
+        isDeleted: Boolean(row.is_deleted),
+        createdAt: row.created_at,
+        updatedAt: row.updated_at,
+      };
+    });
 
     return json({ success: true, count: formatted.length, businesses: formatted });
   }
@@ -792,7 +827,7 @@ export async function handleD1CoreApi(request: Request, env: any): Promise<Respo
   // ----------------------------------------------------
   const bizDetailMatch = pathname.match(/^\/api\/businesses\/([^/]+)$/);
   if (bizDetailMatch && method === 'GET') {
-    const id = bizDetailMatch[1];
+    const idOrSlug = decodeURIComponent(bizDetailMatch[1]);
     const row = await env.DB.prepare(`
       SELECT b.*,
         COALESCE(
@@ -803,11 +838,12 @@ export async function handleD1CoreApi(request: Request, env: any): Promise<Respo
           '[]'
         ) AS gallery
       FROM businesses b
-      WHERE b.id = ? LIMIT 1;
-    `).bind(id).first();
+      WHERE (b.id = ? OR b.slug = ?) AND b.is_deleted = 0 LIMIT 1;
+    `).bind(idOrSlug, idOrSlug).first();
 
     if (!row) return errorJson('کسب‌وکار مورد نظر یافت نشد.', 404);
 
+    const extra = parseBusinessFeatures(row.features_json);
     const business = {
       id: row.id,
       name: row.name,
@@ -831,7 +867,9 @@ export async function handleD1CoreApi(request: Request, env: any): Promise<Respo
       workingHours: row.working_hours,
       image: row.image,
       gallery: JSON.parse(row.gallery || '[]'),
-      features: JSON.parse(row.features_json || '[]'),
+      features: extra.features,
+      promotion: extra.promotion,
+      servicesConfig: extra.servicesConfig,
       instagram: row.instagram || undefined,
       website: row.website || undefined,
       isSampleData: Boolean(row.is_sample_data),
@@ -861,9 +899,16 @@ export async function handleD1CoreApi(request: Request, env: any): Promise<Respo
     const isAdmin = !!currentUser;
     const assignedStatus = isAdmin && body.status ? body.status : (isAdmin ? 'approved' : 'pending');
     const newId = `biz-${Date.now()}`;
-    const slug = body.slug || body.name.toLowerCase().replace(/[\s\W]+/g, '-');
+    const slug = (body.slug || body.name).trim().toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9\u0600-\u06FF-]/g, '');
     const nowIso = new Date().toISOString();
-    const featuresJson = JSON.stringify(Array.isArray(body.features) ? body.features : []);
+
+    // Check slug uniqueness
+    const slugConflict = await env.DB.prepare(`SELECT id FROM businesses WHERE slug = ? LIMIT 1;`).bind(slug).first();
+    if (slugConflict) {
+      return errorJson(`شناسه آدرس (Slug) «${slug}» قبلاً ثبت شده است. لطفاً یک شناسه یکتا انتخاب فرمایید.`, 400);
+    }
+
+    const featuresJson = serializeBusinessFeatures(body.features, body.promotion, body.servicesConfig);
 
     await env.DB.prepare(`
       INSERT INTO businesses (
@@ -929,7 +974,7 @@ export async function handleD1CoreApi(request: Request, env: any): Promise<Respo
     return json(
       {
         success: true,
-        business: { id: newId, name: body.name, ...body, status: assignedStatus },
+        business: { id: newId, name: body.name, slug, ...body, status: assignedStatus },
         message: isAdmin ? 'کسب‌وکار با موفقیت ثبت شد.' : 'درخواست ثبت کسب‌وکار شما با موفقیت دریافت شد.',
       },
       201
@@ -956,11 +1001,29 @@ export async function handleD1CoreApi(request: Request, env: any): Promise<Respo
     const existing = await env.DB.prepare(`SELECT * FROM businesses WHERE id = ? LIMIT 1;`).bind(id).first();
     if (!existing) return errorJson('کسب‌وکار یافت نشد.', 404);
 
-    const featuresJson = body.features ? JSON.stringify(body.features) : existing.features_json;
+    // Validate slug uniqueness if provided
+    let targetSlug: string | null = null;
+    if (body.slug && typeof body.slug === 'string' && body.slug.trim()) {
+      targetSlug = body.slug.trim().toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9\u0600-\u06FF-]/g, '');
+      const conflict = await env.DB.prepare(
+        `SELECT id FROM businesses WHERE slug = ? AND id != ? LIMIT 1;`
+      ).bind(targetSlug, id).first();
+      if (conflict) {
+        return errorJson(`شناسه آدرس (Slug) «${targetSlug}» قبلاً برای کسب‌وکار دیگری ثبت شده است. لطفاً یک آدرس یکتا وارد فرمایید.`, 400);
+      }
+    }
+
+    const existingExtra = parseBusinessFeatures(existing.features_json);
+    const featuresJson = serializeBusinessFeatures(
+      body.features !== undefined ? body.features : existingExtra.features,
+      body.promotion !== undefined ? body.promotion : existingExtra.promotion,
+      body.servicesConfig !== undefined ? body.servicesConfig : existingExtra.servicesConfig
+    );
 
     await env.DB.prepare(`
       UPDATE businesses SET
         name = COALESCE(?, name),
+        slug = COALESCE(?, slug),
         phone = COALESCE(?, phone),
         secondary_phone = COALESCE(?, secondary_phone),
         address = COALESCE(?, address),
@@ -981,6 +1044,7 @@ export async function handleD1CoreApi(request: Request, env: any): Promise<Respo
       WHERE id = ?;
     `).bind(
       body.name || null,
+      targetSlug,
       body.phone || null,
       body.secondaryPhone || null,
       body.address || null,
@@ -1243,9 +1307,45 @@ export async function handleD1CoreApi(request: Request, env: any): Promise<Respo
   }
 
   // ----------------------------------------------------
-  // ROUTE: PUT /api/categories/:id
+  // ROUTE: GET /api/categories/:idOrSlug
   // ----------------------------------------------------
   const catDetailMatch = pathname.match(/^\/api\/categories\/([^/]+)$/);
+  if (catDetailMatch && method === 'GET') {
+    const slugOrId = decodeURIComponent(catDetailMatch[1]);
+    const r = await env.DB.prepare(`
+      SELECT c.*,
+        (SELECT COUNT(*) FROM businesses b
+         WHERE b.is_deleted = 0 AND (b.category_id = c.id OR b.category_slug = c.slug OR b.category_name = c.name)) as count
+      FROM categories c
+      WHERE (c.id = ? OR c.slug = ?) AND c.is_deleted = 0
+      LIMIT 1;
+    `).bind(slugOrId, slugOrId).first();
+
+    if (!r) {
+      return errorJson('دسته‌بندی مورد نظر یافت نشد.', 404);
+    }
+
+    return json({
+      success: true,
+      category: {
+        id: r.id,
+        name: r.name,
+        slug: r.slug,
+        iconName: r.icon_name,
+        description: r.description || '',
+        count: Number(r.count || 0),
+        sortOrder: r.sort_order,
+        imageUrl: r.image_url || undefined,
+        isFeatured: Boolean(r.is_featured),
+        isDeleted: Boolean(r.is_deleted),
+        updatedAt: r.updated_at,
+      },
+    });
+  }
+
+  // ----------------------------------------------------
+  // ROUTE: PUT /api/categories/:id
+  // ----------------------------------------------------
   if (catDetailMatch && method === 'PUT') {
     if (!currentUser) return errorJson('دسترسی غیرمجاز.', 401);
 
@@ -1258,6 +1358,10 @@ export async function handleD1CoreApi(request: Request, env: any): Promise<Respo
     }
 
     const nowIso = new Date().toISOString();
+    const hasImageUrl = body.imageUrl !== undefined;
+    const targetImageUrl = hasImageUrl
+      ? (typeof body.imageUrl === 'string' && body.imageUrl.trim() !== '' ? body.imageUrl.trim() : null)
+      : null;
 
     await env.DB.prepare(`
       UPDATE categories SET
@@ -1266,7 +1370,7 @@ export async function handleD1CoreApi(request: Request, env: any): Promise<Respo
         icon_name = COALESCE(?, icon_name),
         description = COALESCE(?, description),
         sort_order = COALESCE(?, sort_order),
-        image_url = COALESCE(?, image_url),
+        image_url = CASE WHEN ? = 1 THEN ? ELSE image_url END,
         is_featured = CASE WHEN ? IS NOT NULL THEN ? ELSE is_featured END,
         updated_at = ?
       WHERE id = ?;
@@ -1276,7 +1380,8 @@ export async function handleD1CoreApi(request: Request, env: any): Promise<Respo
       body.iconName || null,
       body.description || null,
       typeof body.sortOrder === 'number' ? body.sortOrder : null,
-      body.imageUrl || null,
+      hasImageUrl ? 1 : 0,
+      targetImageUrl,
       typeof body.isFeatured === 'boolean' ? (body.isFeatured ? 1 : 0) : null,
       typeof body.isFeatured === 'boolean' ? (body.isFeatured ? 1 : 0) : null,
       nowIso,

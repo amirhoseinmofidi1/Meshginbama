@@ -19,6 +19,8 @@ import { MobileBottomNav } from './components/MobileBottomNav';
 import { ThemeProvider } from './context/ThemeContext';
 import { AdminRoot } from './components/admin/AdminRoot';
 import { AdminSetupWizard } from './components/AdminSetupWizard';
+import { CategoryDetailPage } from './components/CategoryDetailPage';
+import { BusinessDetailPage } from './components/BusinessDetailPage';
 import { api } from './utils/apiClient';
 
 export default function App() {
@@ -197,6 +199,62 @@ export default function App() {
     return (
       <ThemeProvider>
         <AdminSetupWizard />
+      </ThemeProvider>
+    );
+  }
+
+  // Dedicated /category/:slug Dedicated Category Page route
+  const categoryMatch = currentPath.match(/^\/category\/([^/]+)$/);
+  if (categoryMatch) {
+    const categorySlug = decodeURIComponent(categoryMatch[1]);
+    return (
+      <ThemeProvider>
+        <CategoryDetailPage
+          slug={categorySlug}
+          categories={categories}
+          businesses={businesses}
+          onNavigateHome={() => navigateTo('/')}
+          onNavigateToCategory={(newSlug) => navigateTo(`/category/${newSlug}`)}
+          onSelectBusiness={(biz) => setSelectedBusiness(biz)}
+          onOpenRegister={() => setIsRegisterOpen(true)}
+        />
+        {/* Modals & Overlays if user clicks a business card on category page */}
+        <BusinessDetailModal
+          business={selectedBusiness}
+          onClose={() => setSelectedBusiness(null)}
+          onOpenMapLocation={handleOpenMapLocation}
+        />
+        <BusinessRegisterModal
+          isOpen={isRegisterOpen}
+          onClose={() => setIsRegisterOpen(false)}
+          categories={categories}
+          onSubmitRegistration={handleSubmitRegistration}
+        />
+      </ThemeProvider>
+    );
+  }
+
+  // Dedicated /business/:slug Dedicated Business Page route
+  const businessMatch = currentPath.match(/^\/business\/([^/]+)$/);
+  if (businessMatch) {
+    const businessSlug = decodeURIComponent(businessMatch[1]);
+    return (
+      <ThemeProvider>
+        <BusinessDetailPage
+          slug={businessSlug}
+          businesses={businesses}
+          categories={categories}
+          onNavigateHome={() => navigateTo('/')}
+          onNavigateToCategory={(newSlug) => navigateTo(`/category/${newSlug}`)}
+          onNavigateToBusiness={(newSlug) => navigateTo(`/business/${newSlug}`)}
+          onOpenRegister={() => setIsRegisterOpen(true)}
+        />
+        <BusinessRegisterModal
+          isOpen={isRegisterOpen}
+          onClose={() => setIsRegisterOpen(false)}
+          categories={categories}
+          onSubmitRegistration={handleSubmitRegistration}
+        />
       </ThemeProvider>
     );
   }

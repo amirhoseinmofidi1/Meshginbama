@@ -5,6 +5,30 @@ export interface Category {
   iconName: string;
   description: string;
   count: number;
+  imageUrl?: string;
+  sortOrder?: number;
+  isFeatured?: boolean;
+}
+
+export interface PromotionInfo {
+  isActive: boolean;
+  title: string;
+  description?: string;
+  discountText?: string;
+  discountPercent?: number;
+  badgeText?: string;
+  validUntil?: string;
+}
+
+export interface ServicesConfig {
+  serviceType?: 'medical' | 'retail' | 'food' | 'salon' | 'hotel' | 'general';
+  type?: 'none' | 'medical_appointment' | 'food_ordering' | 'retail_shop' | 'salon_booking' | 'hotel_reservation';
+  isEnabled?: boolean;
+  enabled?: boolean;
+  title?: string;
+  note?: string;
+  bookingNote?: string;
+  items?: { id: string; title: string; price?: string; description?: string }[];
 }
 
 export interface Business {
@@ -35,6 +59,8 @@ export interface Business {
   features: string[];
   createdAt: string;
   status: 'approved' | 'pending' | 'rejected';
+  promotion?: PromotionInfo;
+  servicesConfig?: ServicesConfig;
 }
 
 export interface Attraction {

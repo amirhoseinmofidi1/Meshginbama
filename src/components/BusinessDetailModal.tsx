@@ -124,13 +124,21 @@ export const BusinessDetailModal: React.FC<BusinessDetailModalProps> = ({
         <div className="p-6 sm:p-8 space-y-8 max-h-[calc(85vh-20rem)] overflow-y-auto">
           
           {/* Quick CTA Action Row */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <a
               href={`tel:${business.phone}`}
-              className="flex items-center justify-center gap-2 py-3 px-4 rounded-xl font-bold text-sm text-white bg-[#FF8A00] hover:bg-[#E67A00] transition-colors shadow-md shadow-[#FF8A00]/20"
+              className="flex items-center justify-center gap-2 py-3 px-4 rounded-xl font-bold text-xs sm:text-sm text-white bg-[#FF8A00] hover:bg-[#E67A00] transition-colors shadow-md shadow-[#FF8A00]/20"
             >
               <Phone className="w-4 h-4" />
               <span>تماس مستقیم: {toPersianDigits(business.phone)}</span>
+            </a>
+
+            <a
+              href={`/business/${business.slug || business.id}`}
+              className="flex items-center justify-center gap-2 py-3 px-4 rounded-xl font-bold text-xs sm:text-sm text-[#10264B] dark:text-white bg-slate-100 dark:bg-[#20334F] hover:bg-slate-200 dark:hover:bg-[#294568] transition-colors border border-slate-200 dark:border-[#293B56]"
+            >
+              <ExternalLink className="w-4 h-4 text-[#FF8A00]" />
+              <span>صفحه اختصاصی کسب‌وکار</span>
             </a>
 
             <button
@@ -138,10 +146,10 @@ export const BusinessDetailModal: React.FC<BusinessDetailModalProps> = ({
                 onOpenMapLocation(business.lat, business.lng);
                 onClose();
               }}
-              className="flex items-center justify-center gap-2 py-3 px-4 rounded-xl font-bold text-sm text-white bg-[#0A1F44] dark:bg-[#294568] hover:bg-[#122b5e] dark:hover:bg-[#34537d] transition-colors shadow-md shadow-[#0A1F44]/20"
+              className="flex items-center justify-center gap-2 py-3 px-4 rounded-xl font-bold text-xs sm:text-sm text-white bg-[#0A1F44] dark:bg-[#294568] hover:bg-[#122b5e] dark:hover:bg-[#34537d] transition-colors shadow-md shadow-[#0A1F44]/20"
             >
               <Navigation className="w-4 h-4 text-[#FF8A00]" />
-              <span>مشاهده موقعیت روی نقشه و مسیریابی</span>
+              <span>مسیریابی روی نقشه</span>
             </button>
           </div>
 
