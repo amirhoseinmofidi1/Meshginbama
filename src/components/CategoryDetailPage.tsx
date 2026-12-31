@@ -342,7 +342,12 @@ export const CategoryDetailPage: React.FC<CategoryDetailPageProps> = ({
             {filteredBusinesses.map((biz) => (
               <div
                 key={biz.id}
-                onClick={() => onSelectBusiness(biz)}
+                onClick={() => {
+                  const bizSlug = biz.slug || biz.id;
+                  window.history.pushState({}, '', `/business/${bizSlug}`);
+                  window.dispatchEvent(new PopStateEvent('popstate'));
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
                 className="bg-white dark:bg-[#172640] rounded-2xl sm:rounded-3xl overflow-hidden border border-[#E5EAF2] dark:border-[#293B56] shadow-xs hover:shadow-xl transition-all duration-300 flex flex-col justify-between group cursor-pointer"
               >
                 {/* Business Cover Photo */}
