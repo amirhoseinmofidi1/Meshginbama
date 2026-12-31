@@ -111,18 +111,17 @@ export const CategoriesSlider: React.FC<CategoriesSliderProps> = ({
             style={{ WebkitOverflowScrolling: 'touch' }}
           >
             {categories.map((cat) => {
-              const isSelected = selectedCategory === cat.slug;
               const imageUrl = cat.imageUrl || getCategoryPortraitUrl(cat.slug, cat.iconName);
 
               return (
                 <div
                   key={cat.id}
-                  onClick={() => onSelectCategory(isSelected ? 'all' : cat.slug)}
-                  className={`snap-start shrink-0 relative group cursor-pointer select-none rounded-[28px] overflow-hidden shadow-2xl transition-all duration-500 w-[260px] sm:w-[280px] md:w-[310px] h-[400px] sm:h-[450px] flex flex-col justify-end border-2 ${
-                    isSelected
-                      ? 'border-[#FF8A00] ring-4 ring-[#FF8A00]/25 scale-[1.02]'
-                      : 'border-white/10 dark:border-[#293B56] hover:border-[#FF8A00]/70 hover:scale-[1.01]'
-                  }`}
+                  onClick={() => {
+                    window.history.pushState({}, '', `/category/${cat.slug}`);
+                    window.dispatchEvent(new PopStateEvent('popstate'));
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }}
+                  className="snap-start shrink-0 relative group cursor-pointer select-none rounded-[28px] overflow-hidden shadow-2xl transition-all duration-500 w-[260px] sm:w-[280px] md:w-[310px] h-[400px] sm:h-[450px] flex flex-col justify-end border-2 border-white/10 dark:border-[#293B56] hover:border-[#FF8A00]/70 hover:scale-[1.01]"
                 >
                   {/* Full Background Portrait 3D Custom Photo with zoom on hover */}
                   <img
@@ -140,22 +139,6 @@ export const CategoriesSlider: React.FC<CategoriesSliderProps> = ({
                     {cat.count} کسب‌وکار فعال
                   </div>
 
-                  {/* Dedicated Category Page Link */}
-                  <a
-                    href={`/category/${cat.slug}`}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      window.history.pushState({}, '', `/category/${cat.slug}`);
-                      window.dispatchEvent(new PopStateEvent('popstate'));
-                      window.scrollTo({ top: 0, behavior: 'smooth' });
-                    }}
-                    className="absolute top-4 left-4 bg-white/20 hover:bg-[#FF8A00] backdrop-blur-md border border-white/30 text-white px-2.5 py-1 rounded-full text-[11px] font-bold shadow-md transition-colors flex items-center gap-1 z-20"
-                    title="مشاهده صفحه اختصاصی این دسته‌بندی"
-                  >
-                    <span>صفحه اختصاصی</span>
-                    <ArrowLeft className="w-3 h-3" />
-                  </a>
-
                   {/* Bottom Content Area */}
                   <div className="relative z-10 p-6 flex flex-col justify-end text-right">
                     <span className="text-xs font-bold text-[#FF8A00] dark:text-[#FFAA35] mb-1.5 uppercase tracking-wider">
@@ -169,12 +152,8 @@ export const CategoriesSlider: React.FC<CategoriesSliderProps> = ({
                     </p>
 
                     {/* Glassmorphism Action Button */}
-                    <div className={`flex items-center justify-between w-full px-4 py-3 rounded-2xl font-bold text-xs sm:text-sm transition-all duration-300 ${
-                      isSelected
-                        ? 'bg-[#FF8A00] text-white shadow-lg shadow-[#FF8A00]/50'
-                        : 'bg-white/15 backdrop-blur-md text-white border border-white/25 group-hover:bg-[#FF8A00] group-hover:border-[#FF8A00]'
-                    }`}>
-                      <span>{isSelected ? 'نمایش همه اصناف' : 'فیلتر اصناف این دسته'}</span>
+                    <div className="flex items-center justify-between w-full px-4 py-3 rounded-2xl font-bold text-xs sm:text-sm bg-white/15 backdrop-blur-md text-white border border-white/25 group-hover:bg-[#FF8A00] group-hover:border-[#FF8A00] transition-all duration-300">
+                      <span>مشاهده صفحه اختصاصی صنف</span>
                       <ArrowLeft className="w-4 h-4 transition-transform group-hover:-translate-x-1.5" />
                     </div>
                   </div>
