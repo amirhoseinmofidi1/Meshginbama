@@ -570,10 +570,27 @@ class ApiClient {
 
   // ================= MEDIA =================
   public async getMedia(): Promise<MediaItem[]> {
-    const res = await this.safeFetch('/api/media', { headers: this.getHeaders() });
-    if (res.ok && res.data) {
-      if (Array.isArray(res.data)) return res.data;
-      if (Array.isArray(res.data.media)) return res.data.media;
+    try {
+      const token = this.getToken();
+      const res = await fetch(this.resolveUrl('/api/media'), {
+        method: 'GET',
+        headers: {
+          'Accept': 'application/json',
+          ...(token ? { 'Authorization': `Bearer ${token}` } : {})
+        }
+      });
+      const data = await res.json() as any;
+      if (data && data.success && Array.isArray(data.media)) {
+        return data.media;
+      }
+      if (Array.isArray(data)) {
+        return data;
+      }
+      if (data && Array.isArray(data.media)) {
+        return data.media;
+      }
+    } catch (e) {
+      console.error('[ApiClient] getMedia error:', e);
     }
     return [];
   }
