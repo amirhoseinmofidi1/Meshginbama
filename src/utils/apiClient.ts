@@ -571,8 +571,9 @@ class ApiClient {
   // ================= MEDIA =================
   public async getMedia(): Promise<MediaItem[]> {
     const res = await this.safeFetch('/api/media', { headers: this.getHeaders() });
-    if (res.ok && res.data?.media) {
-      return res.data.media;
+    if (res.ok && res.data) {
+      if (Array.isArray(res.data)) return res.data;
+      if (Array.isArray(res.data.media)) return res.data.media;
     }
     return [];
   }

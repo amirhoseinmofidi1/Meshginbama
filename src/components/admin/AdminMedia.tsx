@@ -45,8 +45,9 @@ export const AdminMedia: React.FC = () => {
     setUploading(true);
     try {
       const result = await api.uploadMediaFile(file);
-      if (result.success) {
+      if (result.success && result.media) {
         showToast('تصویر با موفقیت در فضای ابری ذخیره شد.');
+        setMediaList(prev => [result.media!, ...prev.filter(m => m.id !== result.media!.id)]);
         fetchMedia();
       } else {
         alert(result.error || 'خطا در بارگذاری تصویر.');
