@@ -1,8 +1,7 @@
 /**
- * MeshginBama Cloudflare D1 & R2 Production Core API Handler
- * Full-featured, hardened implementation with PBKDF2-600K lazy migration,
- * atomic HMAC-SHA256 rate limiting, numeric Unix sessions, and business_media SSOT.
+ * MeshginBama Cloudflare D1 & Storage Adapter Production Core API Handler
  */
+import { storage } from './storage-adapter';
 
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
@@ -1663,10 +1662,65 @@ export async function handleD1CoreApi(request: Request, env: any): Promise<Respo
   }
 
   // ----------------------------------------------------
-  // ROUTE: POST /api/media/upload (Disabled per architecture specs)
+  // ROUTE: POST /api/media/upload
   // ----------------------------------------------------
   if (pathname === '/api/media/upload' && method === 'POST') {
-    return errorJson('این سرویس (آپلود و ثبت رسانه) غیرفعال است.', 501);
+    if (!currentUser) return errorJson('دسترسی غیرمجاز.', 401);
+    try {
+      const body = await request.json() as any;
+      const { filename, mimeType, dataBase64, altText } = body;
+
+      if (!filename || !dataBase64) {
+        return errorJson('نام فایل و داده تصویر الزامی است.', 400);
+      }
+
+      if (mimeType && !mimeType.startsWith('image/')) {
+        return errorJson('فقط فایل‌های تصویری مجاز هستند.', 400);
+      }
+
+      const approxSize = Math.round(dataBase64.length * 0.75);
+      if (approxSize > 10 * 1024 * 1024) {
+        return errorJson('حجم فایل نباید بیش از ۱۰ مگابایت باشد.', 400);
+      }
+
+      const uploadResult = await storage.upload({
+        filename,
+        mimeType: mimeType || 'image/jpeg',
+        dataBase64,
+        size: approxSize,
+      }, env);
+
+      const id = `media_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
+      const uploadedAt = new Date().toISOString();
+
+      await env.DB.prepare(`
+        INSERT INTO media (id, filename, r2_key, url, size, mime_type, alt_text, uploaded_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?);
+      `).bind(
+        id,
+        filename,
+        uploadResult.publicId || null,
+        uploadResult.url,
+        uploadResult.size,
+        mimeType || 'image/jpeg',
+        altText || filename.split('.')[0],
+        uploadedAt
+      ).run();
+
+      const newMediaItem = {
+        id,
+        filename,
+        url: uploadResult.url,
+        size: uploadResult.size,
+        mimeType: mimeType || 'image/jpeg',
+        altText: altText || filename.split('.')[0],
+        uploadedAt,
+      };
+
+      return json({ success: true, media: newMediaItem });
+    } catch (err: any) {
+      return errorJson(err?.message || 'خطا در بارگذاری و ذخیره تصویر.', 500);
+    }
   }
 
   // ----------------------------------------------------
@@ -1676,6 +1730,23 @@ export async function handleD1CoreApi(request: Request, env: any): Promise<Respo
   if (mediaDetailMatch && method === 'DELETE') {
     if (!currentUser) return errorJson('دسترسی غیرمجاز.', 401);
     const id = mediaDetailMatch[1];
+
+    const mediaItem = await env.DB.prepare(`SELECT * FROM media WHERE id = ?;`).bind(id).first();
+    if (!mediaItem) return errorJson('تصویر مورد نظر یافت نشد.', 404);
+
+    const imageUrl = (mediaItem as any).url;
+    const [bizRef, catRef, attrRef] = await Promise.all([
+      env.DB.prepare(`SELECT COUNT(*) as c FROM businesses WHERE image = ? OR features_json LIKE ?;`).bind(imageUrl, `%${imageUrl}%`).first(),
+      env.DB.prepare(`SELECT COUNT(*) as c FROM categories WHERE image_url = ?;`).bind(imageUrl).first(),
+      env.DB.prepare(`SELECT COUNT(*) as c FROM attractions WHERE image = ?;`).bind(imageUrl).first(),
+    ]);
+
+    const totalRefs = Number((bizRef as any)?.c || 0) + Number((catRef as any)?.c || 0) + Number((attrRef as any)?.c || 0);
+    if (totalRefs > 0) {
+      return errorJson('این تصویر در حال حاضر در یکی از بخش‌های سایت استفاده می‌شود و قابل حذف نیست.', 400);
+    }
+
+    await storage.delete((mediaItem as any).r2_key || id, env);
     await env.DB.prepare(`DELETE FROM media WHERE id = ?;`).bind(id).run();
     return json({ success: true, message: 'رسانه با موفقیت حذف شد.' });
   }
