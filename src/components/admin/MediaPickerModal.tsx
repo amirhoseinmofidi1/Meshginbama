@@ -61,47 +61,21 @@ export const MediaPickerModal: React.FC<MediaPickerModalProps> = ({
     setUploading(true);
     setError(null);
 
-    const reader = new FileReader();
-    reader.onload = async () => {
-      const base64 = reader.result as string;
-      const token = api.getToken();
-
-      try {
-        const res = await fetch(api.resolveUrl('/api/media/upload'), {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            ...(token ? { Authorization: `Bearer ${token}` } : {}),
-          },
-          body: JSON.stringify({
-            filename: file.name,
-            mimeType: file.type || 'image/jpeg',
-            dataBase64: base64,
-          }),
-        });
-
-        const data = await res.json();
-        if (data.success && data.media) {
-          setMediaList(prev => [data.media, ...prev]);
-          setSelectedUrl(data.media.url);
-          setSelectedItem(data.media);
-        } else {
-          setError(data.error || 'خطا در بارگذاری فایل');
-        }
-      } catch {
-        setError('خطا در برقراری ارتباط با سرور.');
-      } finally {
-        setUploading(false);
-        if (fileInputRef.current) fileInputRef.current.value = '';
+    try {
+      const result = await api.uploadMediaFile(file);
+      if (result.success && result.media) {
+        setMediaList(prev => [result.media!, ...prev]);
+        setSelectedUrl(result.media.url);
+        setSelectedItem(result.media);
+      } else {
+        setError(result.error || 'خطا در بارگذاری فایل');
       }
-    };
-
-    reader.onerror = () => {
-      setError('خطا در خواندن فایل.');
+    } catch (err: any) {
+      setError(err?.message || 'خطا در برقراری ارتباط با سرور.');
+    } finally {
       setUploading(false);
-    };
-
-    reader.readAsDataURL(file);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    }
   };
 
   const filteredMedia = mediaList.filter(item => 

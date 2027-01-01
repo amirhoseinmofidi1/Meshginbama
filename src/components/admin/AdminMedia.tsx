@@ -43,43 +43,20 @@ export const AdminMedia: React.FC = () => {
     }
 
     setUploading(true);
-    const reader = new FileReader();
-
-    reader.onload = async () => {
-      const base64 = reader.result as string;
-      const token = api.getToken();
-
-      try {
-        const res = await fetch(api.resolveUrl('/api/media/upload'), {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            ...(token ? { Authorization: `Bearer ${token}` } : {}),
-          },
-          body: JSON.stringify({
-            filename: file.name,
-            mimeType: file.type || 'image/jpeg',
-            dataBase64: base64,
-            altText: file.name.split('.')[0],
-          }),
-        });
-
-        const data = await res.json();
-        if (data.success) {
-          showToast('تصویر با موفقیت در فضای ابری ذخیره شد.');
-          fetchMedia();
-        } else {
-          alert(data.error || 'خطا در بارگذاری تصویر.');
-        }
-      } catch {
-        alert('خطای ارتباط با سرور.');
-      } finally {
-        setUploading(false);
-        if (fileInputRef.current) fileInputRef.current.value = '';
+    try {
+      const result = await api.uploadMediaFile(file);
+      if (result.success) {
+        showToast('تصویر با موفقیت در فضای ابری ذخیره شد.');
+        fetchMedia();
+      } else {
+        alert(result.error || 'خطا در بارگذاری تصویر.');
       }
-    };
-
-    reader.readAsDataURL(file);
+    } catch (err: any) {
+      alert(err?.message || 'خطا در ارتباط با سرور.');
+    } finally {
+      setUploading(false);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    }
   };
 
   const handleCopyUrl = (url: string, id: string) => {

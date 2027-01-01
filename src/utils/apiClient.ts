@@ -589,6 +589,42 @@ class ApiClient {
     return { success: false, error: res.data?.error || res.error || 'خطا در ثبت URL رسانه.' };
   }
 
+  public async uploadMediaFile(file: File): Promise<{ success: boolean; media?: MediaItem; error?: string }> {
+    return new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onload = async () => {
+        try {
+          const base64 = reader.result as string;
+          const res = await this.safeFetch('/api/media/upload', {
+            method: 'POST',
+            headers: this.getHeaders(),
+            body: JSON.stringify({
+              filename: file.name,
+              mimeType: file.type || 'image/jpeg',
+              dataBase64: base64,
+              altText: file.name.split('.')[0],
+            }),
+          });
+
+          if (res.ok && res.data?.success && res.data?.media) {
+            resolve({ success: true, media: res.data.media });
+          } else {
+            resolve({ 
+              success: false, 
+              error: res.data?.error || res.error || `خطا در بارگذاری تصویر (کد پاسخ: ${res.status})` 
+            });
+          }
+        } catch (err: any) {
+          resolve({ success: false, error: err?.message || 'خطای پردازش تصویر در مرورگر.' });
+        }
+      };
+      reader.onerror = () => {
+        resolve({ success: false, error: 'خطا در خواندن فایل از دستگاه.' });
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
   public async deleteMedia(id: string): Promise<{ success: boolean; error?: string }> {
     const res = await this.safeFetch(`/api/media/${id}`, {
       method: 'DELETE',
