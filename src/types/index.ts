@@ -115,3 +115,149 @@ export interface PersianDateInfo {
   gregorianDate: string;
   occasion?: string;
 }
+
+// ================= CMS & PAGE BUILDER TYPES =================
+export type BlockType = 
+  | 'hero' 
+  | 'banner' 
+  | 'text' 
+  | 'image' 
+  | 'gallery' 
+  | 'slider' 
+  | 'categories'
+  | 'category_cards' 
+  | 'businesses'
+  | 'business_cards' 
+  | 'business_list' 
+  | 'attractions' 
+  | 'news' 
+  | 'button' 
+  | 'map' 
+  | 'ads';
+
+export interface PageBlock {
+  id: string;
+  type: BlockType;
+  title?: string;
+  subtitle?: string;
+  description?: string;
+  content?: string;
+  imageUrl?: string;
+  images?: string[];
+  buttonText?: string;
+  buttonLink?: string;
+  categoryFilter?: string;
+  itemsCount?: number;
+  backgroundColor?: string;
+  textColor?: string;
+  paddingY?: 'small' | 'medium' | 'large';
+  isVisibleOnMobile: boolean;
+  isVisibleOnDesktop: boolean;
+  isActive: boolean;
+}
+
+export interface PageBuilderData {
+  isBuilder: boolean;
+  version: number;
+  sections: PageBlock[];
+}
+
+export interface PageRevision {
+  id: string;
+  pageId: string;
+  title: string;
+  content: string;
+  savedBy: string;
+  createdAt: string;
+}
+
+export interface ExtendedCmsPage {
+  id: string;
+  slug: string;
+  title: string;
+  content: string;
+  featuredImage?: string;
+  status: 'published' | 'draft' | 'scheduled';
+  scheduledAt?: string;
+  isPublished: boolean;
+  seoTitle?: string;
+  seoDescription?: string;
+  blocks?: PageBlock[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+// ================= ARTICLES / NEWS TYPES =================
+export interface Article {
+  id: string;
+  title: string;
+  slug: string;
+  excerpt?: string;
+  content: string;
+  featuredImage?: string;
+  category: string;
+  tags: string[];
+  authorName: string;
+  authorId?: string;
+  status: 'published' | 'draft' | 'scheduled';
+  scheduledAt?: string;
+  viewsCount: number;
+  seoTitle?: string;
+  seoDescription?: string;
+  isDeleted?: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+// ================= SITE APPEARANCE & SETTINGS TYPES =================
+export interface SiteHeaderSettings {
+  brandTitle: string;
+  brandTagline: string;
+  logoUrl?: string;
+  showEmergencyNotice: boolean;
+  emergencyNoticeText: string;
+  topContactPhone: string;
+  ctaButtonText: string;
+  ctaButtonLink: string;
+}
+
+export interface MenuItem {
+  id: string;
+  title: string;
+  url: string;
+  target?: '_self' | '_blank';
+  sortOrder: number;
+}
+
+export interface SiteFooterSettings {
+  aboutText: string;
+  copyrightText: string;
+  emergencyPhone1: string;
+  emergencyPhone2: string;
+  instagramUrl?: string;
+  telegramUrl?: string;
+  eNamadEnabled: boolean;
+}
+
+export interface SiteThemeSettings {
+  primaryColor: string; // Default #FF8A00
+  secondaryColor: string; // Default #10264B
+  accentColor: string;
+  fontFamily: string;
+  borderRadius: 'standard' | 'rounded' | 'sharp';
+}
+
+export interface SiteSettings {
+  header: SiteHeaderSettings;
+  footer: SiteFooterSettings;
+  menus: MenuItem[];
+  theme: SiteThemeSettings;
+  seo: {
+    siteTitle: string;
+    siteDescription: string;
+    keywords: string;
+    canonicalDomain: string;
+    ogImage?: string;
+  };
+}
+

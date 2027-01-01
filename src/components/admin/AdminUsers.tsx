@@ -310,15 +310,19 @@ export const AdminUsers: React.FC<AdminUsersProps> = ({ currentUser }) => {
 
                 <div>
                   <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                    سطح دسترسی
+                    نقش و سطح دسترسی کاربر
                   </label>
                   <select
                     value={newAdmin.role}
                     onChange={(e) => setNewAdmin({ ...newAdmin, role: e.target.value as any })}
                     className="w-full bg-[#F5F7FC] dark:bg-[#20334F] border border-[#E5EAF2] dark:border-[#293B56] rounded-xl px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-[#FF8A00]"
                   >
-                    <option value="admin">مدیر عمومی (ویرایش و بررسی اصناف)</option>
-                    <option value="editor">ویرایشگر محتوا</option>
+                    <option value="admin">مدیر عمومی (Admin)</option>
+                    <option value="content_manager">مدیر محتوا و برگه‌ها (Content Manager)</option>
+                    <option value="media_manager">مسئول رسانه و تصاویر (Media Manager)</option>
+                    <option value="business_manager">مدیر اصناف و اماکن (Business Manager)</option>
+                    <option value="business_owner">صاحب کسب‌وکار (Business Owner)</option>
+                    <option value="editor">ویرایشگر محتوا (Editor)</option>
                   </select>
                 </div>
               </div>

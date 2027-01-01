@@ -1,14 +1,25 @@
-import { Business, Category, Attraction } from '../types';
+import { Business, Category, Attraction, Article, SiteSettings, PageRevision } from '../types';
+export type { Article, SiteSettings, PageRevision };
 
 const TOKEN_KEY = 'meshgin_admin_token';
 const USER_KEY = 'meshgin_admin_user';
+
+export type UserRole = 
+  | 'superadmin' 
+  | 'admin' 
+  | 'editor' 
+  | 'content_manager' 
+  | 'media_manager' 
+  | 'business_manager' 
+  | 'business_owner';
 
 export interface AdminUser {
   id: string;
   username: string;
   name: string;
   email: string;
-  role: 'superadmin' | 'admin' | 'editor';
+  role: UserRole;
+  assignedBusinessId?: string;
   createdAt: string;
   lastLoginAt: string | null;
   isActive: boolean;
@@ -21,7 +32,17 @@ export interface ApiStats {
   totalCategories: number;
   totalAttractions: number;
   totalPages: number;
+  publishedPages?: number;
+  draftPages?: number;
+  totalArticles?: number;
+  publishedArticles?: number;
+  draftArticles?: number;
+  scheduledArticles?: number;
   totalMedia: number;
+  totalAuditLogs?: number;
+  totalUsers?: number;
+  systemHealth?: string;
+  storageProvider?: string;
   lastUpdated: string;
 }
 
@@ -56,6 +77,8 @@ export interface MediaItem {
   mimeType: string;
   altText?: string;
   uploadedAt: string;
+  usageCount?: number;
+  usedIn?: string[];
 }
 
 class ApiClient {
@@ -382,8 +405,9 @@ class ApiClient {
   }
 
   // ================= PAGES =================
-  public async getPages(): Promise<CmsPage[]> {
-    const res = await this.safeFetch('/api/pages', { headers: this.getHeaders() });
+  public async getPages(all = false): Promise<CmsPage[]> {
+    const query = all ? '?all=true' : '';
+    const res = await this.safeFetch(`/api/pages${query}`, { headers: this.getHeaders() });
     if (res.ok && res.data?.pages) {
       return res.data.pages;
     }
@@ -398,22 +422,150 @@ class ApiClient {
     return null;
   }
 
-  public async createPage(page: Partial<CmsPage>): Promise<boolean> {
+  public async createPage(page: Partial<CmsPage>): Promise<{ success: boolean; pageId?: string; error?: string }> {
     const res = await this.safeFetch('/api/pages', {
       method: 'POST',
       headers: this.getHeaders(),
       body: JSON.stringify(page),
     });
-    return res.ok;
+    return {
+      success: res.ok,
+      pageId: res.data?.pageId,
+      error: res.data?.error || res.error,
+    };
   }
 
-  public async updatePage(id: string, updates: Partial<CmsPage>): Promise<boolean> {
+  public async updatePage(id: string, updates: Partial<CmsPage>): Promise<{ success: boolean; error?: string }> {
     const res = await this.safeFetch(`/api/pages/${id}`, {
       method: 'PUT',
       headers: this.getHeaders(),
       body: JSON.stringify(updates),
     });
-    return res.ok;
+    return {
+      success: res.ok,
+      error: res.data?.error || res.error,
+    };
+  }
+
+  public async deletePage(id: string): Promise<{ success: boolean; error?: string }> {
+    const res = await this.safeFetch(`/api/pages/${id}`, {
+      method: 'DELETE',
+      headers: this.getHeaders(),
+    });
+    return {
+      success: res.ok,
+      error: res.data?.error || res.error,
+    };
+  }
+
+  public async getPageRevisions(pageId: string): Promise<PageRevision[]> {
+    const res = await this.safeFetch(`/api/pages/${pageId}/revisions`, { headers: this.getHeaders() });
+    if (res.ok && res.data?.revisions) {
+      return res.data.revisions;
+    }
+    return [];
+  }
+
+  public async restorePageRevision(pageId: string, revId: string): Promise<{ success: boolean; error?: string }> {
+    const res = await this.safeFetch(`/api/pages/${pageId}/revisions/${revId}/restore`, {
+      method: 'POST',
+      headers: this.getHeaders(),
+    });
+    return {
+      success: res.ok,
+      error: res.data?.error || res.error,
+    };
+  }
+
+  // ================= ARTICLES / NEWS CMS =================
+  public async getArticles(params?: {
+    search?: string;
+    category?: string;
+    status?: string;
+    tag?: string;
+    limit?: number;
+    offset?: number;
+  }): Promise<{ total: number; articles: Article[] }> {
+    const query = new URLSearchParams();
+    if (params?.search) query.set('search', params.search);
+    if (params?.category) query.set('category', params.category);
+    if (params?.status) query.set('status', params.status);
+    if (params?.tag) query.set('tag', params.tag);
+    if (params?.limit) query.set('limit', String(params.limit));
+    if (params?.offset) query.set('offset', String(params.offset));
+
+    const qs = query.toString() ? `?${query.toString()}` : '';
+    const res = await this.safeFetch(`/api/articles${qs}`, { headers: this.getHeaders() });
+    if (res.ok && res.data?.articles) {
+      return { total: res.data.total || 0, articles: res.data.articles };
+    }
+    return { total: 0, articles: [] };
+  }
+
+  public async getArticleBySlug(slugOrId: string): Promise<Article | null> {
+    const res = await this.safeFetch(`/api/articles/${slugOrId}`, { headers: this.getHeaders() });
+    if (res.ok && res.data?.article) {
+      return res.data.article;
+    }
+    return null;
+  }
+
+  public async createArticle(article: Partial<Article>): Promise<{ success: boolean; articleId?: string; slug?: string; error?: string }> {
+    const res = await this.safeFetch('/api/articles', {
+      method: 'POST',
+      headers: this.getHeaders(),
+      body: JSON.stringify(article),
+    });
+    return {
+      success: res.ok,
+      articleId: res.data?.articleId,
+      slug: res.data?.slug,
+      error: res.data?.error || res.error,
+    };
+  }
+
+  public async updateArticle(id: string, updates: Partial<Article>): Promise<{ success: boolean; error?: string }> {
+    const res = await this.safeFetch(`/api/articles/${id}`, {
+      method: 'PUT',
+      headers: this.getHeaders(),
+      body: JSON.stringify(updates),
+    });
+    return {
+      success: res.ok,
+      error: res.data?.error || res.error,
+    };
+  }
+
+  public async deleteArticle(id: string): Promise<{ success: boolean; error?: string }> {
+    const res = await this.safeFetch(`/api/articles/${id}`, {
+      method: 'DELETE',
+      headers: this.getHeaders(),
+    });
+    return {
+      success: res.ok,
+      error: res.data?.error || res.error,
+    };
+  }
+
+  // ================= SITE SETTINGS & APPEARANCE =================
+  public async getSiteSettings(): Promise<SiteSettings | null> {
+    const res = await this.safeFetch('/api/settings', { headers: this.getHeaders() });
+    if (res.ok && res.data?.settings) {
+      return res.data.settings;
+    }
+    return null;
+  }
+
+  public async updateSiteSettings(settings: Partial<SiteSettings>): Promise<{ success: boolean; error?: string }> {
+    const res = await this.safeFetch('/api/settings', {
+      method: 'PUT',
+      headers: this.getHeaders(),
+      body: JSON.stringify(settings),
+    });
+    return {
+      success: res.ok,
+      error: res.data?.error || res.error,
+    };
   }
 
   // ================= MEDIA =================
@@ -437,12 +589,15 @@ class ApiClient {
     return { success: false, error: res.data?.error || res.error || 'خطا در ثبت URL رسانه.' };
   }
 
-  public async deleteMedia(id: string): Promise<boolean> {
+  public async deleteMedia(id: string): Promise<{ success: boolean; error?: string }> {
     const res = await this.safeFetch(`/api/media/${id}`, {
       method: 'DELETE',
       headers: this.getHeaders(),
     });
-    return res.ok;
+    return {
+      success: res.ok,
+      error: res.data?.error || res.error,
+    };
   }
 
   // ================= STATS & LOGS =================

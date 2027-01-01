@@ -21,6 +21,9 @@ import { AdminRoot } from './components/admin/AdminRoot';
 import { AdminSetupWizard } from './components/AdminSetupWizard';
 import { CategoryDetailPage } from './components/CategoryDetailPage';
 import { BusinessDetailPage } from './components/BusinessDetailPage';
+import { CmsPageView } from './components/CmsPageView';
+import { ArticleDetailPage } from './components/ArticleDetailPage';
+import { ArticlesArchivePage } from './components/ArticlesArchivePage';
 import { api } from './utils/apiClient';
 
 export default function App() {
@@ -254,6 +257,49 @@ export default function App() {
           onClose={() => setIsRegisterOpen(false)}
           categories={categories}
           onSubmitRegistration={handleSubmitRegistration}
+        />
+      </ThemeProvider>
+    );
+  }
+
+  // Dedicated /articles Articles Archive route
+  if (currentPath === '/articles') {
+    return (
+      <ThemeProvider>
+        <ArticlesArchivePage
+          onNavigateHome={() => navigateTo('/')}
+          onNavigateToArticle={(artSlug) => navigateTo(`/article/${artSlug}`)}
+        />
+      </ThemeProvider>
+    );
+  }
+
+  // Dedicated /article/:slug Single Article route
+  const articleMatch = currentPath.match(/^\/article\/([^/]+)$/);
+  if (articleMatch) {
+    const articleSlug = decodeURIComponent(articleMatch[1]);
+    return (
+      <ThemeProvider>
+        <ArticleDetailPage
+          slug={articleSlug}
+          onNavigateHome={() => navigateTo('/')}
+          onNavigateToArticles={() => navigateTo('/articles')}
+        />
+      </ThemeProvider>
+    );
+  }
+
+  // Dedicated /page/:slug CMS Page Builder route
+  const pageMatch = currentPath.match(/^\/page\/([^/]+)$/);
+  if (pageMatch) {
+    const pageSlug = decodeURIComponent(pageMatch[1]);
+    return (
+      <ThemeProvider>
+        <CmsPageView
+          slug={pageSlug}
+          onNavigateHome={() => navigateTo('/')}
+          onNavigateToBusiness={(bSlug) => navigateTo(`/business/${bSlug}`)}
+          onNavigateToCategory={(cSlug) => navigateTo(`/category/${cSlug}`)}
         />
       </ThemeProvider>
     );

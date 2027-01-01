@@ -3,12 +3,21 @@ import {
   LayoutDashboard, Building2, Layers, Mountain, 
   FileText, Image as ImageIcon, Users, LogOut, 
   ExternalLink, Menu, X, ShieldCheck, ChevronLeft,
-  Bell, Sparkles, RefreshCw
+  Bell, Sparkles, RefreshCw, Newspaper, Palette
 } from 'lucide-react';
 import { AdminUser } from '../../utils/apiClient';
 import { ThemeToggle } from '../ThemeToggle';
 
-export type AdminTab = 'dashboard' | 'businesses' | 'categories' | 'attractions' | 'pages' | 'media' | 'users';
+export type AdminTab = 
+  | 'dashboard' 
+  | 'businesses' 
+  | 'categories' 
+  | 'attractions' 
+  | 'pages' 
+  | 'articles' 
+  | 'media' 
+  | 'appearance' 
+  | 'users';
 
 interface AdminLayoutProps {
   user: AdminUser;
@@ -31,20 +40,22 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
 }) => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
-  const menuItems = [
-    { id: 'dashboard' as AdminTab, label: 'داشبورد مدیریتی', icon: LayoutDashboard },
-    { 
-      id: 'businesses' as AdminTab, 
-      label: 'مدیریت کسب‌وکارها', 
-      icon: Building2, 
-      badge: pendingCount > 0 ? pendingCount : undefined 
-    },
-    { id: 'categories' as AdminTab, label: 'مدیریت دسته‌بندی‌ها', icon: Layers },
-    { id: 'attractions' as AdminTab, label: 'جاذبه‌های گردشگری', icon: Mountain },
-    { id: 'pages' as AdminTab, label: 'مدیریت صفحات و سئو', icon: FileText },
-    { id: 'media' as AdminTab, label: 'کتابخانه رسانه', icon: ImageIcon },
-    { id: 'users' as AdminTab, label: 'کاربران و امنیت', icon: Users },
+  // Role-based visibility
+  const role = user?.role || 'admin';
+
+  const allMenuItems: { id: AdminTab; label: string; icon: any; badge?: number; roles: string[] }[] = [
+    { id: 'dashboard', label: 'داشبورد مدیریتی', icon: LayoutDashboard, roles: ['superadmin', 'admin', 'editor', 'content_manager', 'business_manager'] },
+    { id: 'pages', label: 'برگه‌ها و صفحه‌ساز', icon: FileText, roles: ['superadmin', 'admin', 'editor', 'content_manager'] },
+    { id: 'articles', label: 'اخبار و مقالات شهری', icon: Newspaper, roles: ['superadmin', 'admin', 'editor', 'content_manager'] },
+    { id: 'businesses', label: 'مدیریت کسب‌وکارها', icon: Building2, badge: pendingCount > 0 ? pendingCount : undefined, roles: ['superadmin', 'admin', 'business_manager', 'business_owner'] },
+    { id: 'categories', label: 'مدیریت دسته‌بندی‌ها', icon: Layers, roles: ['superadmin', 'admin', 'business_manager'] },
+    { id: 'attractions', label: 'جاذبه‌های گردشگری', icon: Mountain, roles: ['superadmin', 'admin', 'business_manager', 'content_manager'] },
+    { id: 'media', label: 'کتابخانه رسانه', icon: ImageIcon, roles: ['superadmin', 'admin', 'editor', 'content_manager', 'media_manager'] },
+    { id: 'appearance', label: 'ظاهر و قالب سایت', icon: Palette, roles: ['superadmin', 'admin'] },
+    { id: 'users', label: 'کاربران و سطوح دسترسی', icon: Users, roles: ['superadmin', 'admin'] },
   ];
+
+  const menuItems = allMenuItems.filter(item => item.roles.includes(role));
 
   const handleSelectTab = (tab: AdminTab) => {
     onTabChange(tab);

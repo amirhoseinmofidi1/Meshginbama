@@ -170,3 +170,48 @@ CREATE TABLE IF NOT EXISTS audit_logs (
   timestamp TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_audit_logs_timestamp ON audit_logs(timestamp DESC);
+
+-- 11. News & Articles Table (CMS Post System)
+CREATE TABLE IF NOT EXISTS articles (
+  id TEXT PRIMARY KEY,
+  title TEXT NOT NULL,
+  slug TEXT NOT NULL,
+  excerpt TEXT,
+  content TEXT NOT NULL,
+  featured_image TEXT,
+  category TEXT DEFAULT 'اخبار شهری',
+  tags_json TEXT DEFAULT '[]',
+  author_name TEXT NOT NULL,
+  author_id TEXT,
+  status TEXT NOT NULL DEFAULT 'published',
+  scheduled_at TEXT,
+  views_count INTEGER DEFAULT 0,
+  seo_title TEXT,
+  seo_description TEXT,
+  is_deleted INTEGER DEFAULT 0,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_articles_slug ON articles(slug);
+CREATE INDEX IF NOT EXISTS idx_articles_status ON articles(status);
+CREATE INDEX IF NOT EXISTS idx_articles_created ON articles(created_at DESC);
+
+-- 12. Site Appearance & General Settings Table
+CREATE TABLE IF NOT EXISTS site_settings (
+  key TEXT PRIMARY KEY,
+  value_json TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+
+-- 13. Page Revisions Table (Version history & undo)
+CREATE TABLE IF NOT EXISTS page_revisions (
+  id TEXT PRIMARY KEY,
+  page_id TEXT NOT NULL,
+  title TEXT NOT NULL,
+  content TEXT NOT NULL,
+  saved_by TEXT,
+  created_at TEXT NOT NULL,
+  FOREIGN KEY (page_id) REFERENCES pages(id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_revisions_page ON page_revisions(page_id);
+

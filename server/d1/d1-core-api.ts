@@ -206,6 +206,17 @@ async function logD1Audit(env: any, params: {
   }
 }
 
+const recordAuditLog = logD1Audit;
+
+function safeJsonParse<T = any>(str: any, fallback: T): T {
+  if (typeof str !== 'string') return str || fallback;
+  try {
+    return JSON.parse(str);
+  } catch {
+    return fallback;
+  }
+}
+
 // -----------------------------------------------------------------------------
 // Universal D1 Core API Request Router
 // -----------------------------------------------------------------------------
@@ -1531,10 +1542,124 @@ export async function handleD1CoreApi(request: Request, env: any): Promise<Respo
   }
 
   // ----------------------------------------------------
+  // ROUTE: GET /sitemap.xml
+  // ----------------------------------------------------
+  if (pathname === '/sitemap.xml' && method === 'GET') {
+    const origin = url.origin || 'https://meshginbama.ir';
+    const [bizRows, attrRows, pageRows, articleRows, catRows] = await Promise.all([
+      env.DB.prepare(`SELECT slug, updated_at FROM businesses WHERE is_deleted = 0 AND status = 'active';`).all(),
+      env.DB.prepare(`SELECT slug, updated_at FROM attractions WHERE is_deleted = 0;`).all(),
+      env.DB.prepare(`SELECT slug, updated_at FROM pages WHERE is_published = 1;`).all(),
+      env.DB.prepare(`SELECT slug, updated_at FROM articles WHERE is_deleted = 0 AND status = 'published';`).all(),
+      env.DB.prepare(`SELECT id, updated_at FROM categories WHERE is_deleted = 0;`).all(),
+    ]);
+
+    const xmlUrls: string[] = [];
+    const nowIso = new Date().toISOString().split('T')[0];
+
+    // Static primary pages
+    xmlUrls.push(`
+  <url>
+    <loc>${origin}/</loc>
+    <lastmod>${nowIso}</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>1.0</priority>
+  </url>
+  <url>
+    <loc>${origin}/businesses</loc>
+    <lastmod>${nowIso}</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>${origin}/attractions</loc>
+    <lastmod>${nowIso}</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>${origin}/articles</loc>
+    <lastmod>${nowIso}</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.8</priority>
+  </url>`);
+
+    // Businesses
+    for (const b of (bizRows?.results || []) as any[]) {
+      if (!b.slug) continue;
+      const mod = b.updated_at ? b.updated_at.split('T')[0] : nowIso;
+      xmlUrls.push(`
+  <url>
+    <loc>${origin}/business/${encodeURIComponent(b.slug)}</loc>
+    <lastmod>${mod}</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>`);
+    }
+
+    // Attractions
+    for (const a of (attrRows?.results || []) as any[]) {
+      if (!a.slug) continue;
+      const mod = a.updated_at ? a.updated_at.split('T')[0] : nowIso;
+      xmlUrls.push(`
+  <url>
+    <loc>${origin}/attraction/${encodeURIComponent(a.slug)}</loc>
+    <lastmod>${mod}</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>`);
+    }
+
+    // CMS Pages
+    for (const p of (pageRows?.results || []) as any[]) {
+      if (!p.slug) continue;
+      const mod = p.updated_at ? p.updated_at.split('T')[0] : nowIso;
+      xmlUrls.push(`
+  <url>
+    <loc>${origin}/page/${encodeURIComponent(p.slug)}</loc>
+    <lastmod>${mod}</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>`);
+    }
+
+    // Articles
+    for (const art of (articleRows?.results || []) as any[]) {
+      if (!art.slug) continue;
+      const mod = art.updated_at ? art.updated_at.split('T')[0] : nowIso;
+      xmlUrls.push(`
+  <url>
+    <loc>${origin}/article/${encodeURIComponent(art.slug)}</loc>
+    <lastmod>${mod}</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>`);
+    }
+
+    const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${xmlUrls.join('')}
+</urlset>`;
+
+    return new Response(xml, {
+      status: 200,
+      headers: {
+        'Content-Type': 'application/xml; charset=utf-8',
+        ...CORS_HEADERS,
+      },
+    });
+  }
+
+  // ----------------------------------------------------
   // ROUTE: GET /api/pages
   // ----------------------------------------------------
   if (pathname === '/api/pages' && method === 'GET') {
-    const { results } = await env.DB.prepare(`SELECT * FROM pages WHERE is_published = 1;`).all();
+    const showAll = url.searchParams.get('all') === 'true' || Boolean(currentUser);
+    const query = showAll
+      ? `SELECT * FROM pages ORDER BY updated_at DESC;`
+      : `SELECT * FROM pages WHERE is_published = 1 ORDER BY updated_at DESC;`;
+
+    const { results } = await env.DB.prepare(query).all();
     const pages = (results || []).map((r: any) => ({
       id: r.id,
       slug: r.slug,
@@ -1549,6 +1674,68 @@ export async function handleD1CoreApi(request: Request, env: any): Promise<Respo
     return json({ success: true, pages });
   }
 
+  // ----------------------------------------------------
+  // ROUTE: GET /api/pages/:id/revisions
+  // ----------------------------------------------------
+  const pageRevsMatch = pathname.match(/^\/api\/pages\/([^/]+)\/revisions$/);
+  if (pageRevsMatch && method === 'GET') {
+    if (!currentUser) return errorJson('دسترسی غیرمجاز.', 401);
+    const pageId = pageRevsMatch[1];
+    const { results } = await env.DB.prepare(`
+      SELECT * FROM page_revisions WHERE page_id = ? ORDER BY created_at DESC;
+    `).bind(pageId).all();
+
+    const revisions = (results || []).map((r: any) => ({
+      id: r.id,
+      pageId: r.page_id,
+      title: r.title,
+      content: r.content,
+      savedBy: r.saved_by || 'مدیر سیستم',
+      createdAt: r.created_at,
+    }));
+    return json({ success: true, revisions });
+  }
+
+  // ----------------------------------------------------
+  // ROUTE: POST /api/pages/:id/revisions/:revId/restore
+  // ----------------------------------------------------
+  const pageRestoreMatch = pathname.match(/^\/api\/pages\/([^/]+)\/revisions\/([^/]+)\/restore$/);
+  if (pageRestoreMatch && method === 'POST') {
+    if (!currentUser) return errorJson('دسترسی غیرمجاز.', 401);
+    const pageId = pageRestoreMatch[1];
+    const revId = pageRestoreMatch[2];
+
+    const rev = await env.DB.prepare(`SELECT * FROM page_revisions WHERE id = ? AND page_id = ?;`).bind(revId, pageId).first();
+    if (!rev) return errorJson('نسخه بازنگری مورد نظر یافت نشد.', 404);
+
+    const nowIso = new Date().toISOString();
+    await env.DB.prepare(`
+      UPDATE pages SET title = ?, content = ?, updated_at = ? WHERE id = ?;
+    `).bind((rev as any).title, (rev as any).content, nowIso, pageId).run();
+
+    // Log restore revision
+    const newRevId = `rev-${Date.now()}`;
+    await env.DB.prepare(`
+      INSERT INTO page_revisions (id, page_id, title, content, saved_by, created_at)
+      VALUES (?, ?, ?, ?, ?, ?);
+    `).bind(newRevId, pageId, (rev as any).title, (rev as any).content, `بازیابی شده توسط ${currentUser.username}`, nowIso).run();
+
+    await recordAuditLog(env, {
+      userId: currentUser.id,
+      username: currentUser.username,
+      action: 'RESTORE_PAGE_REVISION',
+      entityType: 'page',
+      entityId: pageId,
+      details: `بازیابی نسخه تاریخ ${(rev as any).created_at} برای برگه ${pageId}`,
+      ip: clientIp,
+    });
+
+    return json({ success: true, message: 'برگه با موفقیت به این نسخه بازگردانده شد.' });
+  }
+
+  // ----------------------------------------------------
+  // ROUTE: GET /api/pages/:slugOrId
+  // ----------------------------------------------------
   const pageSlugMatch = pathname.match(/^\/api\/pages\/([^/]+)$/);
   if (pageSlugMatch && method === 'GET') {
     const slug = pageSlugMatch[1];
@@ -1570,6 +1757,9 @@ export async function handleD1CoreApi(request: Request, env: any): Promise<Respo
     });
   }
 
+  // ----------------------------------------------------
+  // ROUTE: POST /api/pages
+  // ----------------------------------------------------
   if (pathname === '/api/pages' && method === 'POST') {
     if (!currentUser) return errorJson('دسترسی غیرمجاز.', 401);
 
@@ -1586,13 +1776,20 @@ export async function handleD1CoreApi(request: Request, env: any): Promise<Respo
 
     const newPageId = `page-${Date.now()}`;
     const nowIso = new Date().toISOString();
+    const cleanSlug = body.slug.trim().toLowerCase().replace(/\s+/g, '-');
+
+    // Check duplicate slug
+    const existing = await env.DB.prepare(`SELECT id FROM pages WHERE slug = ?;`).bind(cleanSlug).first();
+    if (existing) {
+      return errorJson('این نامک (slug) قبلاً استفاده شده است. لطفاً نامک دیگری انتخاب کنید.', 400);
+    }
 
     await env.DB.prepare(`
       INSERT INTO pages (id, slug, title, content, seo_title, seo_description, is_published, created_at, updated_at)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);
     `).bind(
       newPageId,
-      body.slug.trim(),
+      cleanSlug,
       body.title.trim(),
       body.content || '',
       body.seoTitle || null,
@@ -1602,9 +1799,29 @@ export async function handleD1CoreApi(request: Request, env: any): Promise<Respo
       nowIso
     ).run();
 
-    return json({ success: true, message: 'صفحه با موفقیت ایجاد شد.' }, 201);
+    // Create initial revision
+    const revId = `rev-${Date.now()}`;
+    await env.DB.prepare(`
+      INSERT INTO page_revisions (id, page_id, title, content, saved_by, created_at)
+      VALUES (?, ?, ?, ?, ?, ?);
+    `).bind(revId, newPageId, body.title.trim(), body.content || '', currentUser.username, nowIso).run();
+
+    await recordAuditLog(env, {
+      userId: currentUser.id,
+      username: currentUser.username,
+      action: 'CREATE_PAGE',
+      entityType: 'page',
+      entityId: newPageId,
+      details: `ایجاد صفحه جدید: ${body.title.trim()} (${cleanSlug})`,
+      ip: clientIp,
+    });
+
+    return json({ success: true, pageId: newPageId, message: 'صفحه با موفقیت ایجاد شد.' }, 201);
   }
 
+  // ----------------------------------------------------
+  // ROUTE: PUT /api/pages/:id
+  // ----------------------------------------------------
   if (pageSlugMatch && method === 'PUT') {
     if (!currentUser) return errorJson('دسترسی غیرمجاز.', 401);
 
@@ -1616,32 +1833,468 @@ export async function handleD1CoreApi(request: Request, env: any): Promise<Respo
       return errorJson('بدنه درخواست نامعتبر است.');
     }
 
+    const currentPage = await env.DB.prepare(`SELECT * FROM pages WHERE id = ? OR slug = ?;`).bind(id, id).first();
+    if (!currentPage) return errorJson('صفحه یافت نشد.', 404);
+
+    const targetId = (currentPage as any).id;
     const nowIso = new Date().toISOString();
+    const cleanSlug = body.slug ? body.slug.trim().toLowerCase().replace(/\s+/g, '-') : (currentPage as any).slug;
+
+    // Check duplicate slug if changing
+    if (body.slug && cleanSlug !== (currentPage as any).slug) {
+      const dup = await env.DB.prepare(`SELECT id FROM pages WHERE slug = ? AND id != ?;`).bind(cleanSlug, targetId).first();
+      if (dup) return errorJson('این نامک صفحه قبلاً ثبت شده است.', 400);
+    }
+
+    const updatedTitle = body.title ? body.title.trim() : (currentPage as any).title;
+    const updatedContent = typeof body.content === 'string' ? body.content : (currentPage as any).content;
+    const updatedIsPublished = typeof body.isPublished === 'boolean' ? (body.isPublished ? 1 : 0) : (currentPage as any).is_published;
 
     await env.DB.prepare(`
       UPDATE pages SET
-        title = COALESCE(?, title),
-        slug = COALESCE(?, slug),
-        content = COALESCE(?, content),
+        title = ?,
+        slug = ?,
+        content = ?,
         seo_title = COALESCE(?, seo_title),
         seo_description = COALESCE(?, seo_description),
-        is_published = CASE WHEN ? IS NOT NULL THEN ? ELSE is_published END,
+        is_published = ?,
         updated_at = ?
-      WHERE id = ? OR slug = ?;
+      WHERE id = ?;
     `).bind(
-      body.title || null,
-      body.slug || null,
-      body.content || null,
+      updatedTitle,
+      cleanSlug,
+      updatedContent,
       body.seoTitle || null,
       body.seoDescription || null,
-      typeof body.isPublished === 'boolean' ? (body.isPublished ? 1 : 0) : null,
-      typeof body.isPublished === 'boolean' ? (body.isPublished ? 1 : 0) : null,
+      updatedIsPublished,
       nowIso,
+      targetId
+    ).run();
+
+    // Save revision snapshot
+    const revId = `rev-${Date.now()}`;
+    await env.DB.prepare(`
+      INSERT INTO page_revisions (id, page_id, title, content, saved_by, created_at)
+      VALUES (?, ?, ?, ?, ?, ?);
+    `).bind(revId, targetId, updatedTitle, updatedContent, currentUser.username, nowIso).run();
+
+    await recordAuditLog(env, {
+      userId: currentUser.id,
+      username: currentUser.username,
+      action: 'UPDATE_PAGE',
+      entityType: 'page',
+      entityId: targetId,
+      details: `به‌روزرسانی صفحه: ${updatedTitle}`,
+      ip: clientIp,
+    });
+
+    return json({ success: true, message: 'صفحه با موفقیت به‌روزرسانی شد.' });
+  }
+
+  // ----------------------------------------------------
+  // ROUTE: DELETE /api/pages/:id
+  // ----------------------------------------------------
+  if (pageSlugMatch && method === 'DELETE') {
+    if (!currentUser) return errorJson('دسترسی غیرمجاز.', 401);
+    const id = pageSlugMatch[1];
+
+    const page = await env.DB.prepare(`SELECT * FROM pages WHERE id = ? OR slug = ?;`).bind(id, id).first();
+    if (!page) return errorJson('صفحه یافت نشد.', 404);
+
+    const targetId = (page as any).id;
+    await env.DB.prepare(`DELETE FROM page_revisions WHERE page_id = ?;`).bind(targetId).run();
+    await env.DB.prepare(`DELETE FROM pages WHERE id = ?;`).bind(targetId).run();
+
+    await recordAuditLog(env, {
+      userId: currentUser.id,
+      username: currentUser.username,
+      action: 'DELETE_PAGE',
+      entityType: 'page',
+      entityId: targetId,
+      details: `حذف دائمی صفحه: ${(page as any).title}`,
+      ip: clientIp,
+    });
+
+    return json({ success: true, message: 'صفحه با موفقیت حذف شد.' });
+  }
+
+  // ----------------------------------------------------
+  // ROUTE: GET /api/articles
+  // ----------------------------------------------------
+  if (pathname === '/api/articles' && method === 'GET') {
+    const search = url.searchParams.get('search');
+    const category = url.searchParams.get('category');
+    const status = url.searchParams.get('status');
+    const tag = url.searchParams.get('tag');
+    const limit = Math.min(parseInt(url.searchParams.get('limit') || '50', 10), 100);
+    const offset = parseInt(url.searchParams.get('offset') || '0', 10);
+
+    let whereClauses = ['is_deleted = 0'];
+    const params: any[] = [];
+
+    if (!currentUser) {
+      whereClauses.push("status = 'published'");
+      whereClauses.push("(scheduled_at IS NULL OR scheduled_at <= datetime('now'))");
+    } else if (status && status !== 'all') {
+      whereClauses.push('status = ?');
+      params.push(status);
+    }
+
+    if (category) {
+      whereClauses.push('category = ?');
+      params.push(category);
+    }
+
+    if (tag) {
+      whereClauses.push('tags_json LIKE ?');
+      params.push(`%"${tag}"%`);
+    }
+
+    if (search) {
+      whereClauses.push('(title LIKE ? OR excerpt LIKE ? OR content LIKE ?)');
+      params.push(`%${search}%`, `%${search}%`, `%${search}%`);
+    }
+
+    const whereSql = whereClauses.length > 0 ? `WHERE ${whereClauses.join(' AND ')}` : '';
+    const countRow = await env.DB.prepare(`SELECT COUNT(*) as total FROM articles ${whereSql};`).bind(...params).first();
+    const total = Number((countRow as any)?.total || 0);
+
+    const { results } = await env.DB.prepare(`
+      SELECT * FROM articles
+      ${whereSql}
+      ORDER BY created_at DESC
+      LIMIT ? OFFSET ?;
+    `).bind(...params, limit, offset).all();
+
+    const articles = (results || []).map((r: any) => ({
+      id: r.id,
+      title: r.title,
+      slug: r.slug,
+      excerpt: r.excerpt || '',
+      content: r.content,
+      featuredImage: r.featured_image || '',
+      category: r.category || 'عمومی',
+      tags: safeJsonParse(r.tags_json, []),
+      authorName: r.author_name,
+      authorId: r.author_id || undefined,
+      status: r.status,
+      scheduledAt: r.scheduled_at || undefined,
+      viewsCount: Number(r.views_count || 0),
+      seoTitle: r.seo_title || undefined,
+      seoDescription: r.seo_description || undefined,
+      createdAt: r.created_at,
+      updatedAt: r.updated_at,
+    }));
+
+    return json({ success: true, total, articles });
+  }
+
+  // ----------------------------------------------------
+  // ROUTE: GET /api/articles/:slugOrId
+  // ----------------------------------------------------
+  const articleSlugMatch = pathname.match(/^\/api\/articles\/([^/]+)$/);
+  if (articleSlugMatch && method === 'GET') {
+    const slugOrId = articleSlugMatch[1];
+    const row = await env.DB.prepare(`
+      SELECT * FROM articles WHERE (slug = ? OR id = ?) AND is_deleted = 0 LIMIT 1;
+    `).bind(slugOrId, slugOrId).first();
+
+    if (!row) return errorJson('مقاله مورد نظر یافت نشد.', 404);
+
+    // If caller is public user and article is published, increment views
+    if (!currentUser && (row as any).status === 'published') {
+      await env.DB.prepare(`UPDATE articles SET views_count = views_count + 1 WHERE id = ?;`).bind((row as any).id).run();
+    }
+
+    const article = {
+      id: (row as any).id,
+      title: (row as any).title,
+      slug: (row as any).slug,
+      excerpt: (row as any).excerpt || '',
+      content: (row as any).content,
+      featuredImage: (row as any).featured_image || '',
+      category: (row as any).category || 'عمومی',
+      tags: safeJsonParse((row as any).tags_json, []),
+      authorName: (row as any).author_name,
+      authorId: (row as any).author_id || undefined,
+      status: (row as any).status,
+      scheduledAt: (row as any).scheduled_at || undefined,
+      viewsCount: Number((row as any).views_count || 0) + (!currentUser ? 1 : 0),
+      seoTitle: (row as any).seo_title || undefined,
+      seoDescription: (row as any).seo_description || undefined,
+      createdAt: (row as any).created_at,
+      updatedAt: (row as any).updated_at,
+    };
+
+    return json({ success: true, article });
+  }
+
+  // ----------------------------------------------------
+  // ROUTE: POST /api/articles
+  // ----------------------------------------------------
+  if (pathname === '/api/articles' && method === 'POST') {
+    if (!currentUser) return errorJson('دسترسی غیرمجاز.', 401);
+
+    let body: any = {};
+    try {
+      body = await request.json();
+    } catch {
+      return errorJson('بدنه درخواست نامعتبر است.');
+    }
+
+    if (!body.title) {
+      return errorJson('عنوان مقاله الزامی است.', 400);
+    }
+
+    const id = `art-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`;
+    const nowIso = new Date().toISOString();
+    const rawSlug = body.slug || body.title;
+    const cleanSlug = rawSlug.trim().toLowerCase().replace(/[\s\/\\]+/g, '-');
+
+    // Duplicate slug check
+    const existing = await env.DB.prepare(`SELECT id FROM articles WHERE slug = ? AND is_deleted = 0;`).bind(cleanSlug).first();
+    const finalSlug = existing ? `${cleanSlug}-${Date.now().toString().slice(-4)}` : cleanSlug;
+
+    await env.DB.prepare(`
+      INSERT INTO articles (
+        id, title, slug, excerpt, content, featured_image, category,
+        tags_json, author_name, author_id, status, scheduled_at,
+        views_count, seo_title, seo_description, is_deleted, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, 0, ?, ?);
+    `).bind(
       id,
+      body.title.trim(),
+      finalSlug,
+      body.excerpt || null,
+      body.content || '',
+      body.featuredImage || null,
+      body.category || 'اخبار شهری',
+      JSON.stringify(Array.isArray(body.tags) ? body.tags : []),
+      body.authorName || currentUser.username,
+      currentUser.id,
+      body.status || 'published',
+      body.scheduledAt || null,
+      body.seoTitle || null,
+      body.seoDescription || null,
+      nowIso,
+      nowIso
+    ).run();
+
+    await recordAuditLog(env, {
+      userId: currentUser.id,
+      username: currentUser.username,
+      action: 'CREATE_ARTICLE',
+      entityType: 'article',
+      entityId: id,
+      details: `ایجاد مقاله: ${body.title.trim()} (${finalSlug})`,
+      ip: clientIp,
+    });
+
+    return json({ success: true, articleId: id, slug: finalSlug, message: 'مقاله با موفقیت منتشر یا ذخیره شد.' }, 201);
+  }
+
+  // ----------------------------------------------------
+  // ROUTE: PUT /api/articles/:id
+  // ----------------------------------------------------
+  if (articleSlugMatch && method === 'PUT') {
+    if (!currentUser) return errorJson('دسترسی غیرمجاز.', 401);
+    const id = articleSlugMatch[1];
+
+    let body: any = {};
+    try {
+      body = await request.json();
+    } catch {
+      return errorJson('بدنه درخواست نامعتبر است.');
+    }
+
+    const currentArt = await env.DB.prepare(`SELECT * FROM articles WHERE id = ? AND is_deleted = 0;`).bind(id).first();
+    if (!currentArt) return errorJson('مقاله یافت نشد.', 404);
+
+    const nowIso = new Date().toISOString();
+    let cleanSlug = (currentArt as any).slug;
+    if (body.slug && body.slug.trim()) {
+      cleanSlug = body.slug.trim().toLowerCase().replace(/[\s\/\\]+/g, '-');
+      const dup = await env.DB.prepare(`SELECT id FROM articles WHERE slug = ? AND id != ? AND is_deleted = 0;`).bind(cleanSlug, id).first();
+      if (dup) return errorJson('این نامک مقاله تکراری است.', 400);
+    }
+
+    await env.DB.prepare(`
+      UPDATE articles SET
+        title = COALESCE(?, title),
+        slug = ?,
+        excerpt = COALESCE(?, excerpt),
+        content = COALESCE(?, content),
+        featured_image = COALESCE(?, featured_image),
+        category = COALESCE(?, category),
+        tags_json = CASE WHEN ? IS NOT NULL THEN ? ELSE tags_json END,
+        author_name = COALESCE(?, author_name),
+        status = COALESCE(?, status),
+        scheduled_at = CASE WHEN ? IS NOT NULL THEN ? ELSE scheduled_at END,
+        seo_title = COALESCE(?, seo_title),
+        seo_description = COALESCE(?, seo_description),
+        updated_at = ?
+      WHERE id = ?;
+    `).bind(
+      body.title ? body.title.trim() : null,
+      cleanSlug,
+      body.excerpt !== undefined ? body.excerpt : null,
+      body.content !== undefined ? body.content : null,
+      body.featuredImage !== undefined ? body.featuredImage : null,
+      body.category || null,
+      Array.isArray(body.tags) ? 1 : null,
+      Array.isArray(body.tags) ? JSON.stringify(body.tags) : null,
+      body.authorName || null,
+      body.status || null,
+      body.scheduledAt !== undefined ? 1 : null,
+      body.scheduledAt || null,
+      body.seoTitle || null,
+      body.seoDescription || null,
+      nowIso,
       id
     ).run();
 
-    return json({ success: true, message: 'صفحه با موفقیت به‌روزرسانی شد.' });
+    await recordAuditLog(env, {
+      userId: currentUser.id,
+      username: currentUser.username,
+      action: 'UPDATE_ARTICLE',
+      entityType: 'article',
+      entityId: id,
+      details: `به‌روزرسانی مقاله: ${body.title || (currentArt as any).title}`,
+      ip: clientIp,
+    });
+
+    return json({ success: true, message: 'مقاله با موفقیت به‌روزرسانی شد.' });
+  }
+
+  // ----------------------------------------------------
+  // ROUTE: DELETE /api/articles/:id
+  // ----------------------------------------------------
+  if (articleSlugMatch && method === 'DELETE') {
+    if (!currentUser) return errorJson('دسترسی غیرمجاز.', 401);
+    const id = articleSlugMatch[1];
+
+    const currentArt = await env.DB.prepare(`SELECT * FROM articles WHERE id = ?;`).bind(id).first();
+    if (!currentArt) return errorJson('مقاله یافت نشد.', 404);
+
+    const nowIso = new Date().toISOString();
+    await env.DB.prepare(`UPDATE articles SET is_deleted = 1, updated_at = ? WHERE id = ?;`).bind(nowIso, id).run();
+
+    await recordAuditLog(env, {
+      userId: currentUser.id,
+      username: currentUser.username,
+      action: 'DELETE_ARTICLE',
+      entityType: 'article',
+      entityId: id,
+      details: `حذف مقاله: ${(currentArt as any).title}`,
+      ip: clientIp,
+    });
+
+    return json({ success: true, message: 'مقاله با موفقیت حذف شد.' });
+  }
+
+  // ----------------------------------------------------
+  // ROUTE: GET /api/settings
+  // ----------------------------------------------------
+  if (pathname === '/api/settings' && method === 'GET') {
+    const { results } = await env.DB.prepare(`SELECT * FROM site_settings;`).all();
+    const settingsMap: Record<string, any> = {};
+
+    for (const row of (results || []) as any[]) {
+      settingsMap[row.key] = safeJsonParse(row.value_json, row.value_json);
+    }
+
+    // Smart default presets if not stored yet
+    if (!settingsMap.header) {
+      settingsMap.header = {
+        title: 'مشگین‌باما',
+        subtitle: 'پورتال جامع خدمات، گردشگری و کسب‌وکارهای مشگین‌شهر',
+        logoUrl: '',
+        topNotice: 'به پورتال جامع خدمات شهری مشگین‌باما خوش آمدید!',
+        topNoticeEnabled: true,
+        menuItems: [
+          { id: 'm-home', title: 'صفحه اصلی', url: '/', target: '_self' },
+          { id: 'm-biz', title: 'کسب‌وکارها', url: '/businesses', target: '_self' },
+          { id: 'm-attract', title: 'جاذبه‌های گردشگری', url: '/attractions', target: '_self' },
+          { id: 'm-articles', title: 'اخبار و رویدادها', url: '/articles', target: '_self' },
+          { id: 'm-about', title: 'درباره مشگین‌شهر', url: '/page/about', target: '_self' },
+          { id: 'm-contact', title: 'تماس با ما', url: '/page/contact', target: '_self' },
+        ],
+      };
+    }
+
+    if (!settingsMap.footer) {
+      settingsMap.footer = {
+        aboutText: 'مشگین‌باما کامل‌ترین پلتفرم معرفی و مدیریت کسب‌وکارها، مراکز تفریحی، گردشگری و خدمات شهری مشگین‌شهر با هدف توسعه گردشگری و ارتقای اقتصاد بومی منطقه خیاو است.',
+        contactPhone: '۰۴۵-۳۲۵۲۰۰۰۰',
+        contactEmail: 'info@meshginbama.ir',
+        contactAddress: 'استان اردبیل، مشگین‌شهر، میدان جانبازان، پورتال مشگین‌باما',
+        copyrightText: 'تمامی حقوق مادی و معنوی برای سامانه جامع مشگین‌باما محفوظ است.',
+        links: [
+          { id: 'f-1', title: 'ثبت کسب‌وکار', url: '/#register' },
+          { id: 'f-2', title: 'جاذبه‌های طبیعی ساوالان', url: '/attractions' },
+          { id: 'f-3', title: 'قوانین و مقررات', url: '/page/terms' },
+          { id: 'f-4', title: 'حریم خصوصی', url: '/page/privacy' },
+        ],
+      };
+    }
+
+    if (!settingsMap.theme) {
+      settingsMap.theme = {
+        primaryColor: '#10264B',
+        accentColor: '#FF8A00',
+        fontFamily: 'Vazirmatn, sans-serif',
+        borderRadius: 'rounded-xl',
+      };
+    }
+
+    if (!settingsMap.seo) {
+      settingsMap.seo = {
+        siteName: 'مشگین‌باما',
+        defaultTitle: 'مشگین‌باما | بانک اطلاعات شهری و گردشگری مشگین‌شهر',
+        defaultDescription: 'راهنمای جامع اماکن گردشگری، کسب‌وکارها، هتل‌ها، رستوران‌ها و خدمات شهری مشگین‌شهر و کوهستان سبلان.',
+        ogImage: 'https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?auto=format&fit=crop&w=1200&q=80',
+        keywords: 'مشگین‌شهر, خیاو, سبلان, پل معلق, گردشگری مشگین‌شهر, کسب‌وکارهای مشگین‌شهر',
+      };
+    }
+
+    return json({ success: true, settings: settingsMap });
+  }
+
+  // ----------------------------------------------------
+  // ROUTE: PUT /api/settings
+  // ----------------------------------------------------
+  if (pathname === '/api/settings' && method === 'PUT') {
+    if (!currentUser) return errorJson('دسترسی غیرمجاز.', 401);
+
+    let body: any = {};
+    try {
+      body = await request.json();
+    } catch {
+      return errorJson('بدنه درخواست نامعتبر است.');
+    }
+
+    const nowIso = new Date().toISOString();
+
+    for (const [key, val] of Object.entries(body)) {
+      const valStr = typeof val === 'string' ? val : JSON.stringify(val);
+      await env.DB.prepare(`
+        INSERT INTO site_settings (key, value_json, updated_at)
+        VALUES (?, ?, ?)
+        ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json, updated_at = excluded.updated_at;
+      `).bind(key, valStr, nowIso).run();
+    }
+
+    await recordAuditLog(env, {
+      userId: currentUser.id,
+      username: currentUser.username,
+      action: 'UPDATE_SETTINGS',
+      entityType: 'settings',
+      entityId: 'global',
+      details: `به‌روزرسانی تنظیمات سایت: ${Object.keys(body).join(', ')}`,
+      ip: clientIp,
+    });
+
+    return json({ success: true, message: 'تنظیمات با موفقیت ذخیره شدند.' });
   }
 
   // ----------------------------------------------------
@@ -1649,16 +2302,72 @@ export async function handleD1CoreApi(request: Request, env: any): Promise<Respo
   // ----------------------------------------------------
   if (pathname === '/api/media' && method === 'GET') {
     const { results } = await env.DB.prepare(`SELECT * FROM media ORDER BY uploaded_at DESC;`).all();
-    const media = (results || []).map((r: any) => ({
-      id: r.id,
-      filename: r.filename,
-      url: r.url,
-      size: r.size,
-      mimeType: r.mime_type,
-      altText: r.alt_text || undefined,
-      uploadedAt: r.uploaded_at,
-    }));
-    return json({ success: true, media });
+    
+    // Efficiently scan references to detect where media is used
+    const [bizRows, catRows, attrRows, pageRows, artRows, settingRows] = await Promise.all([
+      env.DB.prepare(`SELECT id, name, image, features_json FROM businesses WHERE is_deleted = 0;`).all(),
+      env.DB.prepare(`SELECT id, name, image_url FROM categories WHERE is_deleted = 0;`).all(),
+      env.DB.prepare(`SELECT id, name, image, gallery_json FROM attractions WHERE is_deleted = 0;`).all(),
+      env.DB.prepare(`SELECT id, title, content FROM pages;`).all(),
+      env.DB.prepare(`SELECT id, title, featured_image, content FROM articles WHERE is_deleted = 0;`).all(),
+      env.DB.prepare(`SELECT key, value_json FROM site_settings;`).all(),
+    ]);
+
+    const mediaList = (results || []).map((r: any) => {
+      const url = r.url;
+      const usedIn: string[] = [];
+
+      // Check businesses
+      for (const b of (bizRows?.results || []) as any[]) {
+        if (b.image === url || (b.features_json && b.features_json.includes(url))) {
+          usedIn.push(`کسب‌وکار: ${b.name}`);
+        }
+      }
+      // Check categories
+      for (const c of (catRows?.results || []) as any[]) {
+        if (c.image_url === url) {
+          usedIn.push(`دسته‌بندی: ${c.name}`);
+        }
+      }
+      // Check attractions
+      for (const a of (attrRows?.results || []) as any[]) {
+        if (a.image === url || (a.gallery_json && a.gallery_json.includes(url))) {
+          usedIn.push(`جاذبه: ${a.name}`);
+        }
+      }
+      // Check pages
+      for (const p of (pageRows?.results || []) as any[]) {
+        if (p.content && p.content.includes(url)) {
+          usedIn.push(`برگه: ${p.title}`);
+        }
+      }
+      // Check articles
+      for (const art of (artRows?.results || []) as any[]) {
+        if (art.featured_image === url || (art.content && art.content.includes(url))) {
+          usedIn.push(`مقاله: ${art.title}`);
+        }
+      }
+      // Check site settings
+      for (const s of (settingRows?.results || []) as any[]) {
+        if (s.value_json && s.value_json.includes(url)) {
+          usedIn.push(`تنظیمات سایت: ${s.key}`);
+        }
+      }
+
+      return {
+        id: r.id,
+        filename: r.filename,
+        url: r.url,
+        size: r.size,
+        mimeType: r.mime_type,
+        altText: r.alt_text || undefined,
+        uploadedAt: r.uploaded_at,
+        usageCount: usedIn.length,
+        usedIn,
+      };
+    });
+
+    return json({ success: true, media: mediaList });
   }
 
   // ----------------------------------------------------
@@ -1715,7 +2424,19 @@ export async function handleD1CoreApi(request: Request, env: any): Promise<Respo
         mimeType: mimeType || 'image/jpeg',
         altText: altText || filename.split('.')[0],
         uploadedAt,
+        usageCount: 0,
+        usedIn: [],
       };
+
+      await recordAuditLog(env, {
+        userId: currentUser.id,
+        username: currentUser.username,
+        action: 'UPLOAD_MEDIA',
+        entityType: 'media',
+        entityId: id,
+        details: `بارگذاری تصویر: ${filename} (${uploadResult.url.substring(0, 40)}...)`,
+        ip: clientIp,
+      });
 
       return json({ success: true, media: newMediaItem });
     } catch (err: any) {
@@ -1735,19 +2456,37 @@ export async function handleD1CoreApi(request: Request, env: any): Promise<Respo
     if (!mediaItem) return errorJson('تصویر مورد نظر یافت نشد.', 404);
 
     const imageUrl = (mediaItem as any).url;
-    const [bizRef, catRef, attrRef] = await Promise.all([
+    const [bizRef, catRef, attrRef, pageRef, artRef] = await Promise.all([
       env.DB.prepare(`SELECT COUNT(*) as c FROM businesses WHERE image = ? OR features_json LIKE ?;`).bind(imageUrl, `%${imageUrl}%`).first(),
       env.DB.prepare(`SELECT COUNT(*) as c FROM categories WHERE image_url = ?;`).bind(imageUrl).first(),
-      env.DB.prepare(`SELECT COUNT(*) as c FROM attractions WHERE image = ?;`).bind(imageUrl).first(),
+      env.DB.prepare(`SELECT COUNT(*) as c FROM attractions WHERE image = ? OR gallery_json LIKE ?;`).bind(imageUrl, `%${imageUrl}%`).first(),
+      env.DB.prepare(`SELECT COUNT(*) as c FROM pages WHERE content LIKE ?;`).bind(`%${imageUrl}%`).first(),
+      env.DB.prepare(`SELECT COUNT(*) as c FROM articles WHERE (featured_image = ? OR content LIKE ?) AND is_deleted = 0;`).bind(imageUrl, `%${imageUrl}%`).first(),
     ]);
 
-    const totalRefs = Number((bizRef as any)?.c || 0) + Number((catRef as any)?.c || 0) + Number((attrRef as any)?.c || 0);
+    const totalRefs = Number((bizRef as any)?.c || 0) +
+                      Number((catRef as any)?.c || 0) +
+                      Number((attrRef as any)?.c || 0) +
+                      Number((pageRef as any)?.c || 0) +
+                      Number((artRef as any)?.c || 0);
+
     if (totalRefs > 0) {
-      return errorJson('این تصویر در حال حاضر در یکی از بخش‌های سایت استفاده می‌شود و قابل حذف نیست.', 400);
+      return errorJson(`این تصویر در ${totalRefs} بخش از سایت (کسب‌وکارها، مقالات، برگه‌ها یا جاذبه‌ها) در حال استفاده است و برای حفظ یکپارچگی سایت قابل حذف نیست. ابتدا آن را از بخش‌های مربوطه خارج نمایید.`, 400);
     }
 
     await storage.delete((mediaItem as any).r2_key || id, env);
     await env.DB.prepare(`DELETE FROM media WHERE id = ?;`).bind(id).run();
+
+    await recordAuditLog(env, {
+      userId: currentUser.id,
+      username: currentUser.username,
+      action: 'DELETE_MEDIA',
+      entityType: 'media',
+      entityId: id,
+      details: `حذف فایل رسانه: ${(mediaItem as any).filename}`,
+      ip: clientIp,
+    });
+
     return json({ success: true, message: 'رسانه با موفقیت حذف شد.' });
   }
 
@@ -1755,7 +2494,7 @@ export async function handleD1CoreApi(request: Request, env: any): Promise<Respo
   // ROUTE: GET /api/stats
   // ----------------------------------------------------
   if (pathname === '/api/stats' && method === 'GET') {
-    const [bizStats, catCount, attrCount, pageCount, mediaCount] = await Promise.all([
+    const [bizStats, catCount, attrCount, pageStats, artStats, mediaCount, auditCount, userCount] = await Promise.all([
       env.DB.prepare(`
         SELECT 
           COUNT(*) as total,
@@ -1766,9 +2505,27 @@ export async function handleD1CoreApi(request: Request, env: any): Promise<Respo
       `).first(),
       env.DB.prepare(`SELECT COUNT(*) as c FROM categories WHERE is_deleted = 0;`).first(),
       env.DB.prepare(`SELECT COUNT(*) as c FROM attractions WHERE is_deleted = 0;`).first(),
-      env.DB.prepare(`SELECT COUNT(*) as c FROM pages;`).first(),
+      env.DB.prepare(`
+        SELECT 
+          COUNT(*) as total,
+          SUM(CASE WHEN is_published = 1 THEN 1 ELSE 0 END) as published,
+          SUM(CASE WHEN is_published = 0 THEN 1 ELSE 0 END) as draft
+        FROM pages;
+      `).first(),
+      env.DB.prepare(`
+        SELECT 
+          COUNT(*) as total,
+          SUM(CASE WHEN status = 'published' AND is_deleted = 0 THEN 1 ELSE 0 END) as published,
+          SUM(CASE WHEN status = 'draft' AND is_deleted = 0 THEN 1 ELSE 0 END) as draft,
+          SUM(CASE WHEN status = 'scheduled' AND is_deleted = 0 THEN 1 ELSE 0 END) as scheduled
+        FROM articles;
+      `).first(),
       env.DB.prepare(`SELECT COUNT(*) as c FROM media;`).first(),
+      env.DB.prepare(`SELECT COUNT(*) as c FROM audit_logs;`).first(),
+      env.DB.prepare(`SELECT COUNT(*) as c FROM users;`).first(),
     ]);
+
+    const isCloudinaryConfigured = Boolean(env.CLOUDINARY_CLOUD_NAME && env.CLOUDINARY_UPLOAD_PRESET);
 
     return json({
       success: true,
@@ -1778,8 +2535,18 @@ export async function handleD1CoreApi(request: Request, env: any): Promise<Respo
         verifiedCount: Number(bizStats?.verified || 0),
         totalCategories: Number(catCount?.c || 0),
         totalAttractions: Number(attrCount?.c || 0),
-        totalPages: Number(pageCount?.c || 0),
+        totalPages: Number(pageStats?.total || 0),
+        publishedPages: Number(pageStats?.published || 0),
+        draftPages: Number(pageStats?.draft || 0),
+        totalArticles: Number(artStats?.total || 0),
+        publishedArticles: Number(artStats?.published || 0),
+        draftArticles: Number(artStats?.draft || 0),
+        scheduledArticles: Number(artStats?.scheduled || 0),
         totalMedia: Number(mediaCount?.c || 0),
+        totalAuditLogs: Number(auditCount?.c || 0),
+        totalUsers: Number(userCount?.c || 0),
+        systemHealth: 'optimal',
+        storageProvider: isCloudinaryConfigured ? 'Cloudinary Cloud CDN' : 'Local Fallback Storage',
         lastUpdated: new Date().toISOString(),
       },
     });

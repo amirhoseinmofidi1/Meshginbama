@@ -8,7 +8,9 @@ import { AdminBusinesses } from './AdminBusinesses';
 import { AdminCategories } from './AdminCategories';
 import { AdminAttractions } from './AdminAttractions';
 import { AdminPages } from './AdminPages';
+import { AdminArticles } from './AdminArticles';
 import { AdminMedia } from './AdminMedia';
+import { AdminAppearance } from './AdminAppearance';
 import { AdminUsers } from './AdminUsers';
 
 interface AdminRootProps {
@@ -121,8 +123,16 @@ export const AdminRoot: React.FC<AdminRootProps> = ({ onReturnToSite, onDataModi
         <AdminPages />
       )}
 
+      {activeTab === 'articles' && (
+        <AdminArticles />
+      )}
+
       {activeTab === 'media' && (
         <AdminMedia />
+      )}
+
+      {activeTab === 'appearance' && (
+        <AdminAppearance />
       )}
 
       {activeTab === 'users' && (
